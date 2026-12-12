@@ -1,13 +1,13 @@
 //////////////////////////////////////////////////////////////////////////////
 //
 // AutoPitLot v3.0
-// Filtr Kalmana o 7-elementowym wektorze stanu zawierajacym: 4 skłądowe kwaternionu opisującego orientację oraz 3 błędów żyroskopów
+// Filtr Kalmana o 10-elementowym wektorze stanu zawierajacym: 4 skłądowe kwaternionu opisującego orientację oraz po 3 błędy pozycji zera 2 żyroskopów
 // Filtr aktualizowany jest prędkościami kątowymi z żyroskopów, wektorem przyspieszenia z akcelerometru oraz wektorem magnetycznym z magnetometru
 //
 // (c) PitLab 2026
 // https://www.pitlab.pl
 //////////////////////////////////////////////////////////////////////////////
-#include <KalmanKatow7X9Z.h>
+#include <KalmanKatow10X9Z.h>
 #include "kwaterniony.h"
 #include "Wspolne.h"
 #include <math.h>
@@ -98,17 +98,17 @@ static arm_matrix_instance_f32 mTempS1B  = {KKSTAN, 1, fTempS1B};				//macierz S
 float fRefMagX;	//układ odniesienia pola magnetycznego
 float fRefMagY;
 float fRefMagZ;
-float fWariancjaSzumuPomiaruŻyro, fWariancjaSzumuProcesuŻyro;
-float fNormaOmega;	//długość wektora prędkości kątowej
+float fWariancjaPomiaruŻyro1, fWariancjaPomiaruŻyro2, fWariancjaProcesuŻyro;
 stKatyRozszerz_t stKatyRozszerzone = {0};
-float fOmega[3];	//rzeczywista prędkość kątowa
+float fOmega[3];	//rzeczywista prędkość kątowa żyrsoskopów
+float fNormaOmega;	//długość wektorów prędkości kątowej
 
 ////////////////////////////////////////////////////////////////////////////////
 // Funkcja inicjuje rozszerzony filtr Kalmana dla kwaternionu kątów orientacji i błędów żyroskopów
 // Parametry: *dane - wskaźnik na strukturę danych autopilota
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
-uint8_t InicjujFiltrKalmanaKątów7X9Z(stWymianyCM4_t *dane)
+uint8_t InicjujFiltrKalmanaKątów10X9Z(stWymianyCM4_t *dane)
 {
 	uint8_t cBłąd = BLAD_OK;
 
@@ -133,10 +133,10 @@ uint8_t InicjujFiltrKalmanaKątów7X9Z(stWymianyCM4_t *dane)
 
 	//początkowa wariancja predykcji
 	memset(fP, 0, sizeof(float) * KKSTAN * KKSTAN);
-	fP[0][0] = WARIANCJA_SZUMU_PROCESU_ZYRO;
-	fP[1][1] = WARIANCJA_SZUMU_PROCESU_ZYRO;
-	fP[2][2] = WARIANCJA_SZUMU_PROCESU_ZYRO;
-	fP[3][3] = WARIANCJA_SZUMU_PROCESU_ZYRO;
+	fP[0][0] = WARIANCJA_PROCESU_ZYRO;
+	fP[1][1] = WARIANCJA_PROCESU_ZYRO;
+	fP[2][2] = WARIANCJA_PROCESU_ZYRO;
+	fP[3][3] = WARIANCJA_PROCESU_ZYRO;
 	fP[4][4] = 1.0e-2;
 	fP[5][5] = 1.0e-2;
 	fP[6][6] = 1.0e-2;
@@ -148,33 +148,33 @@ uint8_t InicjujFiltrKalmanaKątów7X9Z(stWymianyCM4_t *dane)
 
 	//inicjalizacja macierzy wariancji pomiaru akcelerometrem
 	memset(fRa1, 0, sizeof(float) * KKPOMR * KKPOMR);
-	fRa1[0][0] = WARIANCJA_SZUMU_POMIARU_ACEL1;
-	fRa1[1][1] = WARIANCJA_SZUMU_POMIARU_ACEL1;
-	fRa1[2][2] = WARIANCJA_SZUMU_POMIARU_ACEL1;
+	fRa1[0][0] = WARIANCJA_POMIARU_ACEL1;
+	fRa1[1][1] = WARIANCJA_POMIARU_ACEL1;
+	fRa1[2][2] = WARIANCJA_POMIARU_ACEL1;
 	arm_mat_init_f32(&mRa1, KKPOMR, KKPOMR, &fRa1[0][0]);
 
 	memset(fRa2, 0, sizeof(float) * KKPOMR * KKPOMR);
-	fRa2[0][0] = WARIANCJA_SZUMU_POMIARU_ACEL2;
-	fRa2[1][1] = WARIANCJA_SZUMU_POMIARU_ACEL2;
-	fRa2[2][2] = WARIANCJA_SZUMU_POMIARU_ACEL2;
+	fRa2[0][0] = WARIANCJA_POMIARU_ACEL2;
+	fRa2[1][1] = WARIANCJA_POMIARU_ACEL2;
+	fRa2[2][2] = WARIANCJA_POMIARU_ACEL2;
 	arm_mat_init_f32(&mRa2, KKPOMR, KKPOMR, &fRa2[0][0]);
 
 	memset(fRm1, 0, sizeof(float) * KKPOMR * KKPOMR);
-	fRm1[0][0] = WARIANCJA_SZUMU_POMIARU_MAGN1;
-	fRm1[1][1] = WARIANCJA_SZUMU_POMIARU_MAGN1;
-	fRm1[2][2] = WARIANCJA_SZUMU_POMIARU_MAGN1;
+	fRm1[0][0] = WARIANCJA_POMIARU_MAGN1;
+	fRm1[1][1] = WARIANCJA_POMIARU_MAGN1;
+	fRm1[2][2] = WARIANCJA_POMIARU_MAGN1;
 	arm_mat_init_f32(&mRm1, KKPOMR, KKPOMR, &fRm1[0][0]);
 
 	memset(fRm2, 0, sizeof(float) * KKPOMR * KKPOMR);
-	fRm2[0][0] = WARIANCJA_SZUMU_POMIARU_MAGN2;
-	fRm2[1][1] = WARIANCJA_SZUMU_POMIARU_MAGN2;
-	fRm2[2][2] = WARIANCJA_SZUMU_POMIARU_MAGN2;
+	fRm2[0][0] = WARIANCJA_POMIARU_MAGN2;
+	fRm2[1][1] = WARIANCJA_POMIARU_MAGN2;
+	fRm2[2][2] = WARIANCJA_POMIARU_MAGN2;
 	arm_mat_init_f32(&mRm2, KKPOMR, KKPOMR, &fRm2[0][0]);
 
 	memset(fRm3, 0, sizeof(float) * KKPOMR * KKPOMR);
-	fRm3[0][0] = WARIANCJA_SZUMU_POMIARU_MAGN3;
-	fRm3[1][1] = WARIANCJA_SZUMU_POMIARU_MAGN3;
-	fRm3[2][2] = WARIANCJA_SZUMU_POMIARU_MAGN3;
+	fRm3[0][0] = WARIANCJA_POMIARU_MAGN3;
+	fRm3[1][1] = WARIANCJA_POMIARU_MAGN3;
+	fRm3[2][2] = WARIANCJA_POMIARU_MAGN3;
 	arm_mat_init_f32(&mRm3, KKPOMR, KKPOMR, &fRm3[0][0]);
 	//inicjalizacja macierzy sterowania
 	memset(fG, 0, sizeof(float) * KKSTAN * KKPOMR);	//wypełnij zerami
@@ -230,8 +230,9 @@ uint8_t InicjujFiltrKalmanaKątów7X9Z(stWymianyCM4_t *dane)
 	fRefMagZ = sinf(INKLINACJA_MAG);
 
 	//Udostępnij stałe jako zmienne by móc dostrajać filtr bez rekompilacji
-	fWariancjaSzumuProcesuŻyro = WARIANCJA_SZUMU_PROCESU_ZYRO;	//określa jak szybko może przesuwać sie poziom zera żyroskopu
-	fWariancjaSzumuPomiaruŻyro = WARIANCJA_SZUMU_POMIARU_ZYRO;	//określa jak szybko może zmieniać sie pomiar żyroskopu
+	fWariancjaProcesuŻyro = WARIANCJA_PROCESU_ZYRO;	//określa jak szybko może przesuwać sie poziom zera żyroskopu
+	fWariancjaPomiaruŻyro1 = WARIANCJA_POMIARU_ZYRO1;	//określa jak szybko może zmieniać sie pomiar żyroskopu
+	fWariancjaPomiaruŻyro2 = WARIANCJA_POMIARU_ZYRO2;	//określa jak szybko może zmieniać sie pomiar żyroskopu
 	return cBłąd;
 }
 
@@ -247,11 +248,10 @@ uint8_t InicjujFiltrKalmanaKątów7X9Z(stWymianyCM4_t *dane)
 // *dane - wskaźnik na strukturę danych autopilota
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
-uint8_t PredykcjaFiltraKalmanaKątów7X9Z(float *fPredkościKątowe, stWymianyCM4_t *dane)
+uint8_t PredykcjaFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fPredkościKątowe2, stWymianyCM4_t *dane)
 {
 	uint8_t cBłąd = BLAD_OK;
 	float32_t fDeltaCzasu = (float32_t)dane->ndT / 1e6;
-	//float fOmega[3];	//rzeczywista prędkość kątowa
 
 	//odrzuć predykcje gdy czas obiegu pętli znacznie odbiega od normy
 	if ((fDeltaCzasu < 5e-6) || (fDeltaCzasu > 0.1f))
@@ -262,9 +262,9 @@ uint8_t PredykcjaFiltraKalmanaKątów7X9Z(float *fPredkościKątowe, stWymianyCM
 	for (uint8_t n=0; n<3; n++)
 	{
 		if ((isnan(fX[4+n])) || (fabs(fX[4+n]) > 2*M_PI))		//błąd dryftu żyroskopu musi być poprawną liczbą mniejszą od 2 Pi
-			fOmega[n] = *(fPredkościKątowe + n);				//jeżeli błąd jest niewłaściwą liczbą to go nie używaj aby nie eskalować błędów numerycznych
+			fOmega[n] = (*(fPredkościKątowe1 + n) + *(fPredkościKątowe2 + n)) / 2;		//jeżeli błąd jest niewłaściwą liczbą to go nie używaj aby nie eskalować błędów numerycznych
 		else
-			fOmega[n] = *(fPredkościKątowe + n) - fX[4+n];
+			fOmega[n] = ((*(fPredkościKątowe1 + n) - fX[4+n]) + (*(fPredkościKątowe2 + n) - fX[7+n])) / 2;
 	}
 
 	//długość wektora prędkosci kątowej
@@ -283,41 +283,41 @@ uint8_t PredykcjaFiltraKalmanaKątów7X9Z(float *fPredkościKątowe, stWymianyCM
 
 	//Macierz F przejścia wektora stanu: F = I + 0.5 * Omega * dt - wymaga zasilenie starym kwaternionem, więc wypełniam ją jeszcze przed predykcją
 	fF[0][0] =  1.0f;
-	fF[0][1] = -0.5f * fOmega[0] * fDeltaCzasu;
-	fF[0][2] = -0.5f * fOmega[1] * fDeltaCzasu;
-	fF[0][3] = -0.5f * fOmega[2] * fDeltaCzasu;
+	fF[0][1] = -0.25f * fOmega[0] * fDeltaCzasu;
+	fF[0][2] = -0.25f * fOmega[1] * fDeltaCzasu;
+	fF[0][3] = -0.25f * fOmega[2] * fDeltaCzasu;
 
-	fF[1][0] =  0.5f * fOmega[0] * fDeltaCzasu;
+	fF[1][0] =  0.25f * fOmega[0] * fDeltaCzasu;
 	fF[1][1] =  1.0f;
-	fF[1][2] =  0.5f * fOmega[2] * fDeltaCzasu;
-	fF[1][3] = -0.5f * fOmega[1] * fDeltaCzasu;
+	fF[1][2] =  0.25f * fOmega[2] * fDeltaCzasu;
+	fF[1][3] = -0.25f * fOmega[1] * fDeltaCzasu;
 
-	fF[2][0] =  0.5f * fOmega[1] * fDeltaCzasu;
-	fF[2][1] = -0.5f * fOmega[2] * fDeltaCzasu;
+	fF[2][0] =  0.25f * fOmega[1] * fDeltaCzasu;
+	fF[2][1] = -0.25f * fOmega[2] * fDeltaCzasu;
 	fF[2][2] =  1.0f;
-	fF[2][3] =  0.5f * fOmega[0] * fDeltaCzasu;
+	fF[2][3] =  0.25f * fOmega[0] * fDeltaCzasu;
 
-	fF[3][0] =  0.5f * fOmega[2] * fDeltaCzasu;
-	fF[3][1] =  0.5f * fOmega[1] * fDeltaCzasu;
-	fF[3][2] = -0.5f * fOmega[0] * fDeltaCzasu;
+	fF[3][0] =  0.25f * fOmega[2] * fDeltaCzasu;
+	fF[3][1] =  0.25f * fOmega[1] * fDeltaCzasu;
+	fF[3][2] = -0.25f * fOmega[0] * fDeltaCzasu;
 	fF[3][3] =  1.0f;
 
-	 //Pochodne kwaternionu względem biasu gyro
-	fF[0][4] =  0.5f * fX[1] * fDeltaCzasu;
-	fF[0][5] =  0.5f * fX[2] * fDeltaCzasu;
-	fF[0][6] =  0.5f * fX[3] * fDeltaCzasu;
+	 //Pochodne kwaternionu względem biasu obu żyroskopów
+	fF[0][4] = fF[0][7] =  0.25f * fX[1] * fDeltaCzasu;
+	fF[0][5] = fF[0][8] =  0.25f * fX[2] * fDeltaCzasu;
+	fF[0][6] = fF[0][9] =  0.25f * fX[3] * fDeltaCzasu;
 
-	fF[1][4] = -0.5f * fX[0] * fDeltaCzasu;
-	fF[1][5] =  0.5f * fX[3] * fDeltaCzasu;
-	fF[1][6] = -0.5f * fX[2] * fDeltaCzasu;
+	fF[1][4] = fF[1][7] = -0.25f * fX[0] * fDeltaCzasu;
+	fF[1][5] = fF[1][8] =  0.25f * fX[3] * fDeltaCzasu;
+	fF[1][6] = fF[1][9] = -0.25f * fX[2] * fDeltaCzasu;
 
-	fF[2][4] = -0.5f * fX[3] * fDeltaCzasu;
-	fF[2][5] = -0.5f * fX[0] * fDeltaCzasu;
-	fF[2][6] =  0.5f * fX[1] * fDeltaCzasu;
+	fF[2][4] = fF[2][7] = -0.25f * fX[3] * fDeltaCzasu;
+	fF[2][5] = fF[2][8] = -0.25f * fX[0] * fDeltaCzasu;
+	fF[2][6] = fF[2][9] =  0.25f * fX[1] * fDeltaCzasu;
 
-	fF[3][4] =  0.5f * fX[2] * fDeltaCzasu;
-	fF[3][5] = -0.5f * fX[1] * fDeltaCzasu;
-	fF[3][6] = -0.5f * fX[0] * fDeltaCzasu;
+	fF[3][4] = fF[2][7] =  0.25f * fX[2] * fDeltaCzasu;
+	fF[3][5] = fF[2][8] = -0.25f * fX[1] * fDeltaCzasu;
+	fF[3][6] = fF[2][9] = -0.25f * fX[0] * fDeltaCzasu;
 
 	//Błąd płynięcia zera żyroskopu jest losowy
 	fF[4][4] = 1.0f;
@@ -343,9 +343,9 @@ uint8_t PredykcjaFiltraKalmanaKątów7X9Z(float *fPredkościKątowe, stWymianyCM
 	KwaternionNaKąty(fX, dane->stBSP.fKatIMU);
 	//KwaternionNaKąty3(fX, dane->stBSP.fKatIMU, &stKatyRozszerzone);
 
-	//przygotuj prędkość kątową z usunietym biasem
+	//przygotuj prędkość kątową z usunietym biasem jako średnią obu żyroskopów
 	for (uint8_t n=0; n<3; n++)
-		dane->stBSP.fZyro[n] = dane->fZyroKal1[n] - fX[n+4];
+		dane->stBSP.fZyro[n] = ((dane->fZyroKal1[n] - fX[n+4]) + (dane->fZyroKal2[n] - fX[n+7])) / 2;
 
 	//2 Oblicz predykcję kowariancji (niepewności) nowej wartości:  P(n+1) = F * P(n) * F^T + Q
 	//Obliczenie szumu procesu Q składajacego się z szumu kwaterniony na który wpływa żyroskop i szumu błędu żyroskopów
@@ -355,9 +355,9 @@ uint8_t PredykcjaFiltraKalmanaKątów7X9Z(float *fPredkościKątowe, stWymianyCM
 	/*fTempPPA[0][0] = fDeltaCzasu * WARIANCJA_SZUMU_ZYRO;
 	fTempPPA[1][1] = fDeltaCzasu * WARIANCJA_SZUMU_ZYRO;
 	fTempPPA[2][2] = fDeltaCzasu * WARIANCJA_SZUMU_ZYRO;*/
-	fTempPPA[0][0] = fDeltaCzasu * fWariancjaSzumuPomiaruŻyro;	//stała wariancji szumu pomiaru jak zmienna aby można ją było zmieniać w trakcie pracy
-	fTempPPA[1][1] = fDeltaCzasu * fWariancjaSzumuPomiaruŻyro;
-	fTempPPA[2][2] = fDeltaCzasu * fWariancjaSzumuPomiaruŻyro;
+	fTempPPA[0][0] = fDeltaCzasu * 0.25 * (fWariancjaPomiaruŻyro1 + fWariancjaPomiaruŻyro2);	//stała wariancji szumu pomiaru jak zmienna aby można ją było zmieniać w trakcie pracy
+	fTempPPA[1][1] = fDeltaCzasu * 0.25 * (fWariancjaPomiaruŻyro1 + fWariancjaPomiaruŻyro2);
+	fTempPPA[2][2] = fDeltaCzasu * 0.25 * (fWariancjaPomiaruŻyro1 + fWariancjaPomiaruŻyro2);
 
 	//wpływ szumu żyroskopu na kwaternion
 	fG[0][0] = -0.5f * fX[1];
@@ -389,9 +389,12 @@ uint8_t PredykcjaFiltraKalmanaKątów7X9Z(float *fPredkościKątowe, stWymianyCM
 	/*fQ[4][4] = fDeltaCzasu * WARIANCJA_PROCESU_ZYRO;
 	fQ[5][5] = fDeltaCzasu * WARIANCJA_PROCESU_ZYRO;
 	fQ[6][6] = fDeltaCzasu * WARIANCJA_PROCESU_ZYRO;*/
-	fQ[4][4] = fDeltaCzasu * fWariancjaSzumuProcesuŻyro;		//stała wariancji szumu procesu jak zmienna aby można ją było zmieniać w trakcie pracy
-	fQ[5][5] = fDeltaCzasu * fWariancjaSzumuProcesuŻyro;
-	fQ[6][6] = fDeltaCzasu * fWariancjaSzumuProcesuŻyro;
+	fQ[4][4] = fDeltaCzasu * fWariancjaProcesuŻyro;		//stała wariancji szumu procesu jak zmienna aby można ją było zmieniać w trakcie pracy
+	fQ[5][5] = fDeltaCzasu * fWariancjaProcesuŻyro;
+	fQ[6][6] = fDeltaCzasu * fWariancjaProcesuŻyro;
+	fQ[7][7] = fDeltaCzasu * fWariancjaProcesuŻyro;
+	fQ[8][8] = fDeltaCzasu * fWariancjaProcesuŻyro;
+	fQ[9][9] = fDeltaCzasu * fWariancjaProcesuŻyro;
 
 	//2.1 Mnożenie   F * P(n) 		[Stan x Stan] * [Stan x Stan] = [Stan x Stan]
 	cBłąd |= arm_mat_mult_f32(&mF, &mP, &mTempSSA);
@@ -417,7 +420,7 @@ uint8_t PredykcjaFiltraKalmanaKątów7X9Z(float *fPredkościKątowe, stWymianyCM
 // Parametry: *fAkcel - wskaźnik na dane akcelerometru
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
-uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów7X9Z(float *fAkcel, stWymianyCM4_t *dane)
+uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(float *fAkcel, stWymianyCM4_t *dane)
 {
 	uint8_t cBłąd = BLAD_OK;
 	float fModelAcc[KKPOMR];
@@ -484,7 +487,7 @@ uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów7X9Z(float *fAkcel, stWymi
 	cBłąd |= arm_mat_mult_f32(&mPHa, &mTempPPA, &mKa1);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
-	if (fNormaOmega > 0.1f)
+	if (fNormaOmega > MAX_OMEGA)
 	{
 		for (uint8_t i = 4; i < KKSTAN; i++)
 		{
@@ -492,6 +495,8 @@ uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów7X9Z(float *fAkcel, stWymi
 				fKa1[i][j] = 0.0f;
 		}
 	}
+	for (uint8_t n=0; n<KKPOMR; n++)
+		dane->stKalmanKąta.fKa1[n] = fKa1[n][n];
 
 	//Estymata_x(n) = Estymata_x(n-1) + K(n) * y(n)
 	//mnożenie przez K: K(n) *  y(n)		[Stan x Pomiar] * [Pomiar] = [Stan]
@@ -555,7 +560,7 @@ uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów7X9Z(float *fAkcel, stWymi
 // Parametry: *fAkcel - wskaźnik na dane akcelerometru
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
-uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów7X9Z(float *fAkcel, stWymianyCM4_t *dane)
+uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(float *fAkcel, stWymianyCM4_t *dane)
 {
 	uint8_t cBłąd = BLAD_OK;
 	float fModelAcc[KKPOMR];
@@ -622,14 +627,16 @@ uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów7X9Z(float *fAkcel, stWymi
 	cBłąd |= arm_mat_mult_f32(&mPHa, &mTempPPA, &mKa2);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
-	if (fNormaOmega > 0.1f)
+	if (fNormaOmega > fNormaOmega)
 	{
 		for (uint8_t i = 4; i < KKSTAN; i++)
 		{
 			for (uint8_t j = 0; j < KKPOMR; j++)
-				fKa1[i][j] = 0.0f;
+				fKa2[i][j] = 0.0f;
 		}
 	}
+	for (uint8_t n=0; n<KKPOMR; n++)
+		dane->stKalmanKąta.fKa2[n] = fKa2[n][n];
 
 	//Estymata_x(n) = Estymata_x(n-1) + K(n) * y(n)
 	//mnożenie przez K: K(n) *  y(n)		[Stan x Pomiar] * [Pomiar] = [Stan]
@@ -693,7 +700,7 @@ uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów7X9Z(float *fAkcel, stWymi
 // Parametry: *fMagne - wskaźnik składowe magnetometru
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
-uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów7X9Z(float *fMagne)
+uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymianyCM4_t *dane)
 {
 	uint8_t cBłąd = BLAD_OK;
 	float fModelMag[KKPOMR];
@@ -756,7 +763,7 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów7X9Z(float *fMagne)
 	cBłąd |= arm_mat_mult_f32(&mPHm, &mTempPPA, &mKm1);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
-	if (fNormaOmega > 0.1f)
+	if (fNormaOmega > fNormaOmega)
 	{
 		for (uint8_t i = 4; i < KKSTAN; i++)
 		{
@@ -764,6 +771,8 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów7X9Z(float *fMagne)
 				fKm1[i][j] = 0.0f;
 		}
 	}
+	for (uint8_t n=0; n<KKPOMR; n++)
+		dane->stKalmanKąta.fKm1[n] = fKm1[n][n];
 
 	//Estymata_x(n) = Estymata_x(n-1) + K(n) * y(n)
 	//mnożenie przez K: K(n) *  y(n)		[Stan x Pomiar] * [Pomiar] = [Stan]
@@ -822,7 +831,7 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów7X9Z(float *fMagne)
 // Parametry: *fMagne - wskaźnik składowe magnetometru
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
-uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów7X9Z(float *fMagne)
+uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymianyCM4_t *dane)
 {
 	uint8_t cBłąd = BLAD_OK;
 	float fModelMag[KKPOMR];
@@ -885,14 +894,16 @@ uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów7X9Z(float *fMagne)
 	cBłąd |= arm_mat_mult_f32(&mPHm, &mTempPPA, &mKm2);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
-	if (fNormaOmega > 0.1f)
+	if (fNormaOmega > fNormaOmega)
 	{
 		for (uint8_t i = 4; i < KKSTAN; i++)
 		{
 			for (uint8_t j = 0; j < KKPOMR; j++)
-				fKm1[i][j] = 0.0f;
+				fKm2[i][j] = 0.0f;
 		}
 	}
+	for (uint8_t n=0; n<KKPOMR; n++)
+		dane->stKalmanKąta.fKm2[n] = fKm2[n][n];
 
 	//Estymata_x(n) = Estymata_x(n-1) + K(n) * y(n)
 	//mnożenie przez K: K(n) *  y(n)		[Stan x Pomiar] * [Pomiar] = [Stan]
@@ -951,7 +962,7 @@ uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów7X9Z(float *fMagne)
 // Parametry: *fMagne - wskaźnik składowe magnetometru
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
-uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów7X9Z(float *fMagne)
+uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymianyCM4_t *dane)
 {
 	uint8_t cBłąd = BLAD_OK;
 	float fModelMag[KKPOMR];
@@ -1014,14 +1025,16 @@ uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów7X9Z(float *fMagne)
 	cBłąd |= arm_mat_mult_f32(&mPHm, &mTempPPA, &mKm3);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
-	if (fNormaOmega > 0.1f)
+	if (fNormaOmega > fNormaOmega)
 	{
 		for (uint8_t i = 4; i < KKSTAN; i++)
 		{
 			for (uint8_t j = 0; j < KKPOMR; j++)
-				fKm1[i][j] = 0.0f;
+				fKm3[i][j] = 0.0f;
 		}
 	}
+	for (uint8_t n=0; n<KKPOMR; n++)
+		dane->stKalmanKąta.fKm3[n] = fKm3[n][n];
 
 	//Estymata_x(n) = Estymata_x(n-1) + K(n) * y(n)
 	//mnożenie przez K: K(n) *  y(n)		[Stan x Pomiar] * [Pomiar] = [Stan]

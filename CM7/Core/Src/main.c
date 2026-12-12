@@ -1673,7 +1673,7 @@ void StartDefaultTask(void *argument)
 		//obsłuż międzyprocesorową wymianę danych
 		cBłąd += PobierzDaneWymiany_CM4();
 		cBłąd += UstawDaneWymiany_CM7();
-		if (cBłąd)		//sygnalizacja błędów wymiany
+		if (cBłąd & (cBłąd != BLAD_HAL))		//sygnalizacja błędów wymiany
 		{
 			cCzasSwieceniaLED[LED_ZIEL] = 1;	//x0,1s
 			cBłąd = BLAD_OK;
@@ -1682,8 +1682,6 @@ void StartDefaultTask(void *argument)
 			cCzasSwieceniaLED[LED_CZER] = 10;	//x0,1s
 
 		PobierzDaneDoFFT();
-
-
 
 		//pozostałe czynności mogą być uruchamiane z mniejszą częstotliwością 50 Hz
 		cDzielnikCzasu++;

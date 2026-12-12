@@ -38,7 +38,7 @@
 #include "PL-2000.h"
 #include <INA219.h>
 #include <INA226.h>
-#include <KalmanKatow7X9Z.h>
+#include <KalmanKatow10X9Z.h>
 #include <KalmanKalibracjiMagnetometrow12X9Z.h>
 #include <KalibracjaMagMetodaDopasowaniaDoSfery.h>
 #include "BenewakeI2C.h"
@@ -54,7 +54,6 @@ uint32_t nCzasBiezacy;
 uint8_t cNrOdcinkaCzasu;
 uint32_t nCzasOdcinka[LICZBA_ODCINKOW_CZASU];		//zmierzony czas obsługi odcinka.
 uint32_t nMaxCzasOdcinka[LICZBA_ODCINKOW_CZASU];	//maksymalna wartość czasu odcinka
-uint8_t cBłądPG = BLAD_OK;		//błąd petli głównej
 uint8_t cIndeksBuforaBłędów, cIndeksKasowaniaBłędów;
 uint16_t sLicznikKasowaniaBłędów;
 uint8_t cStanIOwy, cStanIOwe;	//stan wejść IO modułów wewnetrznych
@@ -98,6 +97,7 @@ uint8_t cTimeoutObsługiZewI2C, cTimeoutObsługiWewI2C;	//liczniki timeoutu trwa
 ////////////////////////////////////////////////////////////////////////////////
 void PetlaGlowna(void)
 {
+	uint8_t cBłąd;
 	//przykłady machania pinami IO
 	//HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_9);	//kanał serw 1 skonfigurowany jako IO
 	//HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_10);	//kanał serw 2 skonfigurowany jako IO
@@ -109,8 +109,8 @@ void PetlaGlowna(void)
 	// więc równolegle z pierwszymi 8 odcinkami pętli głównej wykonaj pomiary analogowe
 	if (cNrOdcinkaCzasu < LICZBA_POMIAROW_ADC3)
 	{
-		cBłądPG = ObsługaDekoderaiADC(cNrOdcinkaCzasu, cBityPozwoleniaNaPomiarADC);	//zarządza rozpoczęciem pomiaru ADC i pobraniem wyników, przełacza dekoder modułów
-		PrzechwyćBłąd(cBłądPG);
+		cBłąd = ObsługaDekoderaiADC(cNrOdcinkaCzasu, cBityPozwoleniaNaPomiarADC);	//zarządza rozpoczęciem pomiaru ADC i pobraniem wyników, przełacza dekoder modułów
+		PrzechwyćBłąd(cBłąd);
 	}
 
 	switch (cNrOdcinkaCzasu)
@@ -120,8 +120,8 @@ void PetlaGlowna(void)
 
 	case 11:			//moduł jest obsługiwany na 2 slotach aby szybciej dostarczać dane dla filtrów  i FFT
 	case ADR_MOD2:		//obsługa modułu w gnieździe 2
-		cBłądPG = ObslugaModuluI2P(ADR_MOD2, &cStanIOwy);
-		PrzechwyćBłąd(cBłądPG);
+		cBłąd = ObslugaModuluI2P(ADR_MOD2, &cStanIOwy);
+		PrzechwyćBłąd(cBłąd);
 		break;
 
 	case ADR_MOD3:		//obsługa modułu w gnieździe 3
@@ -132,16 +132,16 @@ void PetlaGlowna(void)
 		//do; while (( chWykonanoPomiarADC != WYKONANO_POMIAR_ADC2) || (chWykonanoPomiarADC != WYKONANO_POMIAR_ADC3));	//czekaj na wykonanie pomiarów ADC
 		break;
 
-	case 4:		cBłądPG = ObsługaUART8(&uDaneCM4.dane);	//obsługa GNSS lub Crossfire na UART8
-		PrzechwyćBłąd(cBłądPG);
+	case 4:		cBłąd = ObsługaUART8(&uDaneCM4.dane);	//obsługa GNSS lub Crossfire na UART8
+		PrzechwyćBłąd(cBłąd);
 		break;
 
 	case 5:
 		uDaneCM4.dane.sNowyPomiar &= ~(NP_MAG1 | NP_MAG2 | NP_MAG3 | NP_EXT_IAS);	//unieważnij poprzednie pomiary czujników I2C. Flagi nowych pomiarów zostaną ustawnine w funkcji ObslugaCzujnikowI2C()
 		if (sNoweDaneI2C)
 			ObslugaCzujnikowI2C(&sNoweDaneI2C);	//jeżeli odebrano nowe dane z czujników na obu magistralach I2C: wewnętrznej I2C4 i zewnętrznej I2C3, to je obrób
-		cBłądPG = RozdzielniaOperacjiI2C();
-		PrzechwyćBłąd(cBłądPG);
+		cBłąd = RozdzielniaOperacjiI2C();
+		PrzechwyćBłąd(cBłąd);
 		break;
 
 	case 6:	//przepisz czujniki do struktury BSP - finalnie ma to zrobić filtr Kalmana
@@ -149,46 +149,46 @@ void PetlaGlowna(void)
 
 		if (uDaneCM4.dane.nZainicjowano & INIT_KALMAN_WYSOKOSCI)
 		{
-			cBłądPG = PredykcjaFiltraKalmanaWysokości10X10Z(&uDaneCM4.dane);
-			PrzechwyćBłąd(cBłądPG);
+			cBłąd = PredykcjaFiltraKalmanaWysokości10X10Z(&uDaneCM4.dane);
+			PrzechwyćBłąd(cBłąd);
 			if (uDaneCM4.dane.sNowyPomiar & NP_WYS1)
-				cBłądPG = AktulizacjaCzujnikiemCiśnienia1FiltraKalmanaWysokości10X10Z(&uDaneCM4.dane);
+				cBłąd = AktulizacjaCzujnikiemCiśnienia1FiltraKalmanaWysokości10X10Z(&uDaneCM4.dane);
 
 			if (uDaneCM4.dane.sNowyPomiar & NP_WYS3)
-				cBłądPG = AktulizacjaCzujnikiemCiśnienia2FiltraKalmanaWysokości10X10Z(&uDaneCM4.dane);
+				cBłąd = AktulizacjaCzujnikiemCiśnienia2FiltraKalmanaWysokości10X10Z(&uDaneCM4.dane);
 
 			//przyspieszenia są aktualizowane w każdym obiegu pętli
-			cBłądPG = AktulizacjaAkcelerometrem1FiltraKalmanaWysokości10X10Z(&uDaneCM4.dane);
-			cBłądPG = AktulizacjaAkcelerometrem2FiltraKalmanaWysokości10X10Z(&uDaneCM4.dane);
-			PrzechwyćBłąd(cBłądPG);
+			cBłąd = AktulizacjaAkcelerometrem1FiltraKalmanaWysokości10X10Z(&uDaneCM4.dane);
+			cBłąd = AktulizacjaAkcelerometrem2FiltraKalmanaWysokości10X10Z(&uDaneCM4.dane);
+			PrzechwyćBłąd(cBłąd);
 			uDaneCM4.dane.sNowyPomiar &= ~(NP_WYS1 | NP_WYS2 | NP_WYS3);	//usuń flagę nowych pomiarów wysokości
 		}
 		else	//jeżeli filtr nie jest zainicjowany to inicjuj go
 		{
-			cBłądPG = InicjujFiltrKalmanaWysokości10X10Z(&uDaneCM4.dane);
-			PrzechwyćBłąd(cBłądPG);
+			cBłąd = InicjujFiltrKalmanaWysokości10X10Z(&uDaneCM4.dane);
+			PrzechwyćBłąd(cBłąd);
 		}
 
 		/*/testowo filtr kalmana kalibracji magnetometrów
 		if (uDaneCM4.dane.nZainicjowano & INIT_KALMAN_KAL_MAGN)
 		{
-			cBłądPG = PredykcjaFiltraKalmanaKalibracjiMagnetometrów12X9Z(&uDaneCM4.dane);
-			PrzechwyćBłąd(cBłądPG);
+			cBłąd = PredykcjaFiltraKalmanaKalibracjiMagnetometrów12X9Z(&uDaneCM4.dane);
+			PrzechwyćBłąd(cBłąd);
 			if (uDaneCM4.dane.sNowyPomiar & NP_MAG1)
 			{
-				cBłądPG = AktulizacjaMag1FiltraKalmanaKalibracjiMagnetometrów12X9Z(&uDaneCM4.dane);
-				PrzechwyćBłąd(cBłądPG);
+				cBłąd = AktulizacjaMag1FiltraKalmanaKalibracjiMagnetometrów12X9Z(&uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
 			}
 			if (uDaneCM4.dane.sNowyPomiar & NP_MAG2)
 			{
-				cBłądPG = AktulizacjaMag2FiltraKalmanaKalibracjiMagnetometrów12X9Z(&uDaneCM4.dane);
-				PrzechwyćBłąd(cBłądPG);
+				cBłąd = AktulizacjaMag2FiltraKalmanaKalibracjiMagnetometrów12X9Z(&uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
 			}
 		}
 		else
 		{
-			cBłądPG = InicjujFiltrKalmanaKalibracjiMagnetometrów12X9Z(&uDaneCM4.dane);
-			PrzechwyćBłąd(cBłądPG);
+			cBłąd = InicjujFiltrKalmanaKalibracjiMagnetometrów12X9Z(&uDaneCM4.dane);
+			PrzechwyćBłąd(cBłąd);
 		}*/
 		break;
 
@@ -211,14 +211,14 @@ void PetlaGlowna(void)
 		break;
 
 	case 9:	//obsługa odbiorników RC
-		cBłądPG = ObsługaRamkiSBus();
-		PrzechwyćBłąd(cBłądPG);
-		//cBłądPG = ObsługaRamkiCrossfire();
-		//PrzechwyćBłąd(cBłądPG);
-		cBłądPG = DywersyfikacjaOdbiornikowRC(&stRC1, &stRC2, uDaneCM7.dane.cWyborOdbiornikaRC, &uDaneCM4.dane);	//scalenie obu kanałów w jedne dane dane odbiornika RC
-		PrzechwyćBłąd(cBłądPG);
-		cBłądPG = AnalizujSygnalRC(&uDaneCM4.dane, &uDaneCM7.dane);
-		PrzechwyćBłąd(cBłądPG);
+		cBłąd = ObsługaRamkiSBus();
+		PrzechwyćBłąd(cBłąd);
+		//cBłąd = ObsługaRamkiCrossfire();
+		//PrzechwyćBłąd(cBłąd);
+		cBłąd = DywersyfikacjaOdbiornikowRC(&stRC1, &stRC2, uDaneCM7.dane.cWyborOdbiornikaRC, &uDaneCM4.dane);	//scalenie obu kanałów w jedne dane dane odbiornika RC
+		PrzechwyćBłąd(cBłąd);
+		cBłąd = AnalizujSygnalRC(&uDaneCM4.dane, &uDaneCM7.dane);
+		PrzechwyćBłąd(cBłąd);
 		break;
 
 	case 10:	//filtr Kalmana kątów orientacji
@@ -226,76 +226,77 @@ void PetlaGlowna(void)
 		{
 			if (uDaneCM7.dane.stSym.cFlagi & SYM_WLACZONA)		//czy trwa symulacja
 			{
-				cBłądPG = PredykcjaFiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fPrędkośćKątowa, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłądPG);
-				cBłądPG = AktulizacjaAkcelerometrem1FiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fAkcelerometr, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłądPG);
-				cBłądPG = AktulizacjaMagnetometrem1FiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fMagnetometr);
-				PrzechwyćBłąd(cBłądPG);
+				cBłąd = PredykcjaFiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fPrędkośćKątowa, uDaneCM7.dane.stSym.fPrędkośćKątowa, &uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
+				cBłąd = AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fAkcelerometr, &uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
+				cBłąd = AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fMagnetometr, &uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
 			}
 			else	//normalna praca
 			{
-				cBłądPG = PredykcjaFiltraKalmanaKątów7X9Z(uDaneCM4.dane.fZyroKal1, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłądPG);
-				cBłądPG = AktulizacjaAkcelerometrem1FiltraKalmanaKątów7X9Z(uDaneCM4.dane.fAkcel1, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłądPG);
-				cBłądPG = AktulizacjaAkcelerometrem2FiltraKalmanaKątów7X9Z(uDaneCM4.dane.fAkcel2, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłądPG);
+				cBłąd = PredykcjaFiltraKalmanaKątów10X9Z(uDaneCM4.dane.fZyroKal1, uDaneCM4.dane.fZyroKal2, &uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
+				cBłąd = AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(uDaneCM4.dane.fAkcel1, &uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
+				cBłąd = AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(uDaneCM4.dane.fAkcel2, &uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
 				if (uDaneCM4.dane.sNowyPomiar & NP_MAG1)
 				{
-					cBłądPG = AktulizacjaMagnetometrem1FiltraKalmanaKątów7X9Z(uDaneCM4.dane.fMagne1);
-					PrzechwyćBłąd(cBłądPG);
+					cBłąd = AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(uDaneCM4.dane.fMagne1, &uDaneCM4.dane);
+					PrzechwyćBłąd(cBłąd);
 					uDaneCM4.dane.sNowyPomiar &= ~(NP_MAG1);	//usuń flagę nowych pomiarów
 				}
 				if (uDaneCM4.dane.sNowyPomiar & NP_MAG2)
 				{
-					cBłądPG = AktulizacjaMagnetometrem2FiltraKalmanaKątów7X9Z(uDaneCM4.dane.fMagne2);
-					PrzechwyćBłąd(cBłądPG);
+					cBłąd = AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(uDaneCM4.dane.fMagne2, &uDaneCM4.dane);
+					PrzechwyćBłąd(cBłąd);
 					uDaneCM4.dane.sNowyPomiar &= ~(NP_MAG2);	//usuń flagę nowych pomiarów
 				}
 				if (uDaneCM4.dane.sNowyPomiar & NP_MAG3)
 				{
-					cBłądPG = AktulizacjaMagnetometrem3FiltraKalmanaKątów7X9Z(uDaneCM4.dane.fMagne3);
-					PrzechwyćBłąd(cBłądPG);
+					cBłąd = AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(uDaneCM4.dane.fMagne3, &uDaneCM4.dane);
+					PrzechwyćBłąd(cBłąd);
 					uDaneCM4.dane.sNowyPomiar &= ~(NP_MAG3);	//usuń flagę nowych pomiarów
 				}
 			}
 		}
 		else	//jeżeli filtr nie jest zainicjowany to inicjuj go
 		{
-			cBłądPG = InicjujFiltrKalmanaKątów7X9Z(&uDaneCM4.dane);
-			PrzechwyćBłąd(cBłądPG);
+			cBłąd = InicjujFiltrKalmanaKątów10X9Z(&uDaneCM4.dane);
+			PrzechwyćBłąd(cBłąd);
 		}
 		break;
 
 	case 12:	//wymień dane między rdzeniami
-		cBłądPG = UstawDaneWymiany_CM4();
-		if (cBłądPG != BLAD_HAL)	//timeout HAL jest czymś normalnym przy dostępie do semafora rozdzielajacego dwa asynchroniczne procesy, wiec nie raportuj tego jako bład
-			PrzechwyćBłąd(cBłądPG);
-		cBłądPG = PobierzDaneWymiany_CM7();
-		PrzechwyćBłąd(cBłądPG);
+		cBłąd = UstawDaneWymiany_CM4();
+		if (cBłąd != BLAD_HAL)	//timeout HAL jest czymś normalnym przy dostępie do semafora rozdzielajacego dwa asynchroniczne procesy, wiec nie raportuj tego jako bład
+			PrzechwyćBłąd(cBłąd);
+		cBłąd = PobierzDaneWymiany_CM7();
+		if (cBłąd != BLAD_HAL)
+			PrzechwyćBłąd(cBłąd);
 		break;
 
 	case 13:
-		//cBłądPG |= PobierzDaneExpandera(&chStanIOwe);		//wszystkie porty ustawione na wyjściowe, nie ma co pobierać
-		cBłądPG = WyslijDaneExpandera(cStanIOwy);
-		PrzechwyćBłąd(cBłądPG);
+		//cBłąd |= PobierzDaneExpandera(&chStanIOwe);		//wszystkie porty ustawione na wyjściowe, nie ma co pobierać
+		cBłąd = WyslijDaneExpandera(cStanIOwy);
+		PrzechwyćBłąd(cBłąd);
 
-		cBłądPG = WykonajPolecenieCM7();		//wykonaj polecenie przekazane z CM7
-		PrzechwyćBłąd(cBłądPG);
+		cBłąd = WykonajPolecenieCM7();		//wykonaj polecenie przekazane z CM7
+		PrzechwyćBłąd(cBłąd);
 		break;
 
-	case 14: //cBłądPG = ObslugaLidaruBenewake();
+	case 14: //cBłąd = ObslugaLidaruBenewake();
 		break;
 
 	case 15:	//pozwól na testowe uruchomienie inicjalizacji
 		if (cBuforAnalizyGNSS[0] == 0xFF)
 		{
-			//cBłądPG = InicjujMikser();
-			//cBłądPG = InicjujWyjsciaRC();
-			//cBłądPG = InicjujModulI2P();
-			cBłądPG = InicjujPID();
-			PrzechwyćBłąd(cBłądPG);
+			//cBłąd = InicjujMikser();
+			//cBłąd = InicjujWyjsciaRC();
+			//cBłąd = InicjujModulI2P();
+			cBłąd = InicjujPID();
+			PrzechwyćBłąd(cBłąd);
 			cBuforAnalizyGNSS[0] = 0;
 		}
 		break;
@@ -312,18 +313,18 @@ void PetlaGlowna(void)
 		break;
 
 	case 17:
-		cBłądPG = KontrolerLotu(cTrybRegulacji, ndT, &uDaneCM4.dane, stKonfigPID);
-		PrzechwyćBłąd(cBłądPG);
+		cBłąd = KontrolerLotu(cTrybRegulacji, ndT, &uDaneCM4.dane, stKonfigPID);
+		PrzechwyćBłąd(cBłąd);
 		break;
 
 	case 18:
-		cBłądPG = LiczMikser(stMikser, &uDaneCM4.dane, stKonfigPID);
-		PrzechwyćBłąd(cBłądPG);
+		cBłąd = LiczMikser(stMikser, &uDaneCM4.dane, stKonfigPID);
+		PrzechwyćBłąd(cBłąd);
 		break;
 
 	case 19:
-		cBłądPG = AktualizujWyjsciaRC(&uDaneCM4.dane);
-		PrzechwyćBłąd(cBłądPG);
+		cBłąd = AktualizujWyjsciaRC(&uDaneCM4.dane);
+		PrzechwyćBłąd(cBłąd);
 		break;
 
 	default:	break;
@@ -707,7 +708,7 @@ uint8_t RozdzielniaOperacjiI2C(void)
 		default: break;
 		}
 		if (cBłąd == BLAD_OK)				//kod błędu BLAD_OK oznacza że transmisja I2C została rozpoczęta
-			cEtapOperacjiWewnI2C |= I2C_WEW;
+			cTrwaTransmisjaI2C |= I2C_WEW;
 
 		cEtapOperacjiWewnI2C++;
 		cEtapOperacjiWewnI2C &= 0x01;

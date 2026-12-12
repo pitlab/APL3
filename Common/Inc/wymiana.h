@@ -12,6 +12,7 @@
 #include "KanalyPID.h"
 #include "SysDefWspolny.h"
 
+
 #define ROWNAJ_DO32B(adres)				((adres + 3) & 0xFFFFFFFC)
 
 #define ROZMIAR_BUF8_WYMIANY_CM4		ROWNAJ_DO32B(sizeof(stWymianyCM4_t))
@@ -191,11 +192,17 @@ typedef struct
 
 typedef struct
 {
-	float fX[7];	//wektor stanu filtra
+	float fX[10];	//wektor stanu filtra
 	float fYa1[3];	//innowacja akcelerometrem 1
 	float fYa2[3];	//innowacja akcelerometrem 2
-	float fK6[3];	//wzmocnienie K dla biasu Z
-	float fdb[3];	//zmiana biasu
+	//float fKb1[3];	//wzmocnienie K dla biasu żyroskopu 1
+	//float fdb[3];	//zmiana biasu
+	float fKa1[3];	//wzmocnienie K dla biasu akcelerometru 1
+	float fKa2[3];	//wzmocnienie K dla biasu akcelerometru 2
+	float fKm1[3];	//wzmocnienie K dla biasu magnetometru 1
+	float fKm2[3];	//wzmocnienie K dla biasu magnetometru 2
+	float fKm3[3];	//wzmocnienie K dla biasu magnetometru 3
+
 } stKalmanKąta_t;
 
 typedef struct

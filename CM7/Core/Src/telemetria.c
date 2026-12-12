@@ -609,19 +609,21 @@ float PobierzZmiennaTele(uint16_t sZmienna, stWymianyCM4_t *stDane, stWymianyCM7
 	case TID_SYMUL_KAT_THE:	fZmiennaTele = 	stDane7->stSym.fCałkaKataObrotu[1];	break;	//kąt pochylenia uzyskany przez całkowanie prędkosci kątowej Q
 	case TID_SYMUL_KAT_PSI:	fZmiennaTele = 	stDane7->stSym.fCałkaKataObrotu[2];	break;	//kąt odchylenia uzyskany przez całkowanie prędkosci kątowej R
 
-
-	case TID_KALMAN_KATOW_Y0:	fZmiennaTele = stDane->stKalmanKąta.fYa1[0];	break;		//innowacja kąta
-	case TID_KALMAN_KATOW_Y1:	fZmiennaTele = stDane->stKalmanKąta.fYa1[1];	break;		//innowacja kąta
-	case TID_KALMAN_KATOW_Y2:	fZmiennaTele = stDane->stKalmanKąta.fYa1[2];	break;		//innowacja kąta
-
-	case TID_KALMAN_KATOW_K60:	fZmiennaTele = stDane->stKalmanKąta.fK6[0];	break;		//wzmocnienie biasu Z
-	case TID_KALMAN_KATOW_K61:	fZmiennaTele = stDane->stKalmanKąta.fK6[1];	break;		//wzmocnienie biasu Z
-	case TID_KALMAN_KATOW_K62:	fZmiennaTele = stDane->stKalmanKąta.fK6[2];	break;		//wzmocnienie biasu Z
-
-	case TID_KALMAN_KATOW_DBZ0:	fZmiennaTele = stDane->stKalmanKąta.fdb[0];	break;		//zmiana biasu od akcelerometru
-	case TID_KALMAN_KATOW_DBZ1:	fZmiennaTele = stDane->stKalmanKąta.fdb[1];	break;		//zmiana biasu od akcelerometru
-	case TID_KALMAN_KATOW_DBZ2:	fZmiennaTele = stDane->stKalmanKąta.fdb[2];	break;		//zmiana biasu od akcelerometru
-
+	case TID_KALMAN_KATOW_KA10:	fZmiennaTele = stDane->stKalmanKąta.fKa1[0];	break;		//wzmocnienie akcelerometru 1
+	case TID_KALMAN_KATOW_KA11:	fZmiennaTele = stDane->stKalmanKąta.fKa1[1];	break;
+	case TID_KALMAN_KATOW_KA12:	fZmiennaTele = stDane->stKalmanKąta.fKa1[2];	break;
+	case TID_KALMAN_KATOW_KA20:	fZmiennaTele = stDane->stKalmanKąta.fKa2[0];	break;		//wzmocnienie akcelerometru 2
+	case TID_KALMAN_KATOW_KA21:	fZmiennaTele = stDane->stKalmanKąta.fKa2[1];	break;
+	case TID_KALMAN_KATOW_KA22:	fZmiennaTele = stDane->stKalmanKąta.fKa2[2];	break;
+	case TID_KALMAN_KATOW_KM10:	fZmiennaTele = stDane->stKalmanKąta.fKm1[0];	break;		//wzmocnienie magnetometru 1
+	case TID_KALMAN_KATOW_KM11:	fZmiennaTele = stDane->stKalmanKąta.fKm1[1];	break;
+	case TID_KALMAN_KATOW_KM12:	fZmiennaTele = stDane->stKalmanKąta.fKm1[2];	break;
+	case TID_KALMAN_KATOW_KM20:	fZmiennaTele = stDane->stKalmanKąta.fKm2[0];	break;		//wzmocnienie magnetometru 2
+	case TID_KALMAN_KATOW_KM21:	fZmiennaTele = stDane->stKalmanKąta.fKm2[1];	break;
+	case TID_KALMAN_KATOW_KM22:	fZmiennaTele = stDane->stKalmanKąta.fKm2[2];	break;
+	case TID_KALMAN_KATOW_KM30:	fZmiennaTele = stDane->stKalmanKąta.fKm3[0];	break;		//wzmocnienie magnetometru 3
+	case TID_KALMAN_KATOW_KM31:	fZmiennaTele = stDane->stKalmanKąta.fKm3[1];	break;
+	case TID_KALMAN_KATOW_KM32:	fZmiennaTele = stDane->stKalmanKąta.fKm3[2];	break;
 	default:	fZmiennaTele = -1.0f;
 	}
 	return fZmiennaTele;
