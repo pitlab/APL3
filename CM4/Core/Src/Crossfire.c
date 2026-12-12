@@ -99,7 +99,7 @@ uint8_t OdbiórRamkiCrossfire(uint8_t *cRamka, uint8_t *cEtapOdbioru, uint8_t *c
 			break;
 
 		case EORC_DLUGOSC:
-			if (cDane)	//jeżeli długość jest niezerowa
+			if (cDane && (cDane < (ROZMIAR_RAMKI_CRSF - 4)))	//jeżeli długość jest niezerowa i zmieści się w ramce
 			{
 				cRamka[EORC_DLUGOSC] = cDane;
 				(*cEtapOdbioru)++;
@@ -135,7 +135,7 @@ uint8_t OdbiórRamkiCrossfire(uint8_t *cRamka, uint8_t *cEtapOdbioru, uint8_t *c
 				cBłąd = BLAD_CRC;
 			break;
 
-		default:	cBłąd = BLAD_ZLE_DANE;
+		default:	cBłąd = BLAD_ZLY_STAN_PROT;
 			*cEtapOdbioru = EORC_ADRES;	//napraw automat stanu jeżeli wypadł z synchronizmu
 			break;
 		}
@@ -191,7 +191,6 @@ uint8_t AnalizujCrossfire(uint8_t *cRamka, stRC_t *stRC)
 
 	case TYPCRSF_CHAN_PACKED:	 	//0x16 RC Channels Packed Payload
 		sWartoscKanalu = (cRamka[EORC_DANE + 0] | ((uint16_t)cRamka[EORC_DANE + 1]  << 8)) & 0x7FF;
-		//sWartoscKanalu = cRamka[EORC_DANE + 0] | ((uint16_t)(cRamka[EORC_DANE + 1]  & 0x07) << 8);
 		if (sWartoscKanalu < WE_RC_MAX)
 		{
 			stRC->sKanaly[0] = sWartoscKanalu + OFFSET_ZERA_CROSSFIRE;
@@ -201,7 +200,6 @@ uint8_t AnalizujCrossfire(uint8_t *cRamka, stRC_t *stRC)
 			cBłąd = BLAD_ZLE_DANE;
 
 		sWartoscKanalu = ((cRamka[EORC_DANE + 1] >> 3) | ((uint16_t)cRamka[EORC_DANE + 2] << 5)) & 0x7FF;
-		//sWartoscKanalu = (cRamka[EORC_DANE + 1] >> 3) | ((uint16_t)(cRamka[EORC_DANE + 2] & 0x3F) << 5);
 		if (sWartoscKanalu < WE_RC_MAX)
 		{
 			stRC->sKanaly[1] = sWartoscKanalu + OFFSET_ZERA_CROSSFIRE;
@@ -211,7 +209,6 @@ uint8_t AnalizujCrossfire(uint8_t *cRamka, stRC_t *stRC)
 			cBłąd = BLAD_ZLE_DANE;
 
 		sWartoscKanalu = ((cRamka[EORC_DANE + 2] >> 6) | ((uint16_t)cRamka[EORC_DANE + 3] << 2) | ((uint16_t)cRamka[EORC_DANE + 4] << 10)) & 0x7FF;
-		//sWartoscKanalu = (cRamka[EORC_DANE + 2] >> 6) | ((uint16_t)cRamka[EORC_DANE + 3] << 2) | ((uint16_t)(cRamka[EORC_DANE + 4] & 0x01) << 10);
 		if (sWartoscKanalu < WE_RC_MAX)
 		{
 			stRC->sKanaly[2] = sWartoscKanalu + OFFSET_ZERA_CROSSFIRE;

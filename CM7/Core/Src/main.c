@@ -38,12 +38,9 @@ Adres		Rozm	CPU		Instr	Share	Cache	Buffer	User	Priv	Nazwa			Zastosowanie
 
 
  *Zrobić:
- - Dodać polecenie Blank check oraz ramkę komunikacyjną dla pamięci Flash
- - Sprawdzić dlaczego kompas pokazuje zły kierunek (ujemną wartość dla wschodu, dodatnią dla zachodu)
- - Ustawić odpowiednie kąty w poziomicy podczas kalibracji skalowania żyroskopów
+  - Ustawić odpowiednie kąty w poziomicy podczas kalibracji skalowania żyroskopów
  - Uruchomić USB w trybie CDC
  - Zmodyfikować test transferu karty SD, tak aby działał z systemową obsługą FAT (obecnie działa poza FAT-em i systemem operacyjnym)
- - Uruchomić czujniki zbliżeniowe VL53L1CX i VL53L5CX
  - Uruchomić czujnik zblizeniowy ICU 20201
  - Pozbyć się zmiennych fZyroSur i fZyroKal zastępując je jedną zmienną ustawianą w zależnosci od kontekstu (obecności polecenia kalibracyjnego żyroskopów)
  - Rozbudować warunki korekcji magnetometru w AHRS o prędkość zmiany kąta
@@ -54,7 +51,7 @@ Adres		Rozm	CPU		Instr	Share	Cache	Buffer	User	Priv	Nazwa			Zastosowanie
  - Dodać wyłaczanie przerwań na czas alokacji pamięci przez memalloc()
  - kalibracja żyroskopu powinna kasować całkę kata na wykresie
  - Znaleźć przyczynę cyknięcia silnikami przy starcie. Silniki powinny być martwe przy starcie firmware
- - Narysować ekran konfiguracji miksera i identyfikacji silników
+
 
 
  //Problemy sprzętowe egzemplarza 1:

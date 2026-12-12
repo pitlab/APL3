@@ -89,6 +89,8 @@ extern uint16_t sWysterowanieIdentSiln;	//wysterowanie silników podczas procesu
 uint8_t cTrwaTransmisjaI2C;
 uint8_t cTimeoutObsługiZewI2C, cTimeoutObsługiWewI2C;	//liczniki timeoutu trwania obsługi I2C
 
+
+
 ////////////////////////////////////////////////////////////////////////////////
 // Pętla główna programu autopilota
 // Parametry: brak
@@ -226,22 +228,36 @@ void PetlaGlowna(void)
 			{
 				cBłądPG = PredykcjaFiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fPrędkośćKątowa, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłądPG);
-				cBłądPG = AktulizacjaAkcelerometremFiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fAkcelerometr, &uDaneCM4.dane);
+				cBłądPG = AktulizacjaAkcelerometrem1FiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fAkcelerometr, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłądPG);
-				cBłądPG = AktulizacjaMagnetometremFiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fMagnetometr);
+				cBłądPG = AktulizacjaMagnetometrem1FiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fMagnetometr);
 				PrzechwyćBłąd(cBłądPG);
 			}
 			else	//normalna praca
 			{
 				cBłądPG = PredykcjaFiltraKalmanaKątów7X9Z(uDaneCM4.dane.fZyroKal1, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłądPG);
-				cBłądPG = AktulizacjaAkcelerometremFiltraKalmanaKątów7X9Z(uDaneCM4.dane.fAkcel1, &uDaneCM4.dane);
+				cBłądPG = AktulizacjaAkcelerometrem1FiltraKalmanaKątów7X9Z(uDaneCM4.dane.fAkcel1, &uDaneCM4.dane);
+				PrzechwyćBłąd(cBłądPG);
+				cBłądPG = AktulizacjaAkcelerometrem2FiltraKalmanaKątów7X9Z(uDaneCM4.dane.fAkcel2, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłądPG);
 				if (uDaneCM4.dane.sNowyPomiar & NP_MAG1)
 				{
-					cBłądPG = AktulizacjaMagnetometremFiltraKalmanaKątów7X9Z(uDaneCM4.dane.fMagne1);
+					cBłądPG = AktulizacjaMagnetometrem1FiltraKalmanaKątów7X9Z(uDaneCM4.dane.fMagne1);
 					PrzechwyćBłąd(cBłądPG);
 					uDaneCM4.dane.sNowyPomiar &= ~(NP_MAG1);	//usuń flagę nowych pomiarów
+				}
+				if (uDaneCM4.dane.sNowyPomiar & NP_MAG2)
+				{
+					cBłądPG = AktulizacjaMagnetometrem2FiltraKalmanaKątów7X9Z(uDaneCM4.dane.fMagne2);
+					PrzechwyćBłąd(cBłądPG);
+					uDaneCM4.dane.sNowyPomiar &= ~(NP_MAG2);	//usuń flagę nowych pomiarów
+				}
+				if (uDaneCM4.dane.sNowyPomiar & NP_MAG3)
+				{
+					cBłądPG = AktulizacjaMagnetometrem3FiltraKalmanaKątów7X9Z(uDaneCM4.dane.fMagne3);
+					PrzechwyćBłąd(cBłądPG);
+					uDaneCM4.dane.sNowyPomiar &= ~(NP_MAG3);	//usuń flagę nowych pomiarów
 				}
 			}
 		}
