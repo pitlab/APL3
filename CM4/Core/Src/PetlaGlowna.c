@@ -232,6 +232,8 @@ void PetlaGlowna(void)
 				PrzechwyćBłąd(cBłąd);
 				cBłąd = AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fMagnetometr, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłąd);
+				cBłąd = AktulizacjaRóżnicąŻyroFiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fPrędkośćKątowa, uDaneCM7.dane.stSym.fPrędkośćKątowa, &uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
 			}
 			else	//normalna praca
 			{
@@ -240,6 +242,8 @@ void PetlaGlowna(void)
 				cBłąd = AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(uDaneCM4.dane.fAkcel1, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłąd);
 				cBłąd = AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(uDaneCM4.dane.fAkcel2, &uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
+				cBłąd = AktulizacjaRóżnicąŻyroFiltraKalmanaKątów10X9Z(uDaneCM4.dane.fZyroKal1, uDaneCM4.dane.fZyroKal2, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłąd);
 				if (uDaneCM4.dane.sNowyPomiar & NP_MAG1)
 				{

@@ -27,6 +27,7 @@
 #define BLAD_ZLE_DANE			18
 #define BLAD_ZLY_ADRES			19
 #define BLAD_ZLY_
+#define BLAD_KOREKCJA_NAN		25	//wykonano korekcję NaN na liczbę
 #define BLAD_NIC_DO_ROBOTY		26	//zadanie nie znalazło nic do wykonania
 #define BLAD_ZA_KROTKI_CZAS		27	//upłyneło za mało czasu aby zadaie mogło zostać zrealizowane
 #define BLAD_BRAK_KAMERY		31	//nie wykryto obecności kamery

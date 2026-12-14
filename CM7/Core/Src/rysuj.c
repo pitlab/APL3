@@ -221,6 +221,7 @@ uint8_t Menu(char *tytul, menu_t *menu, uint8_t *cPozycjaMenu)
 		case BLAD_ZLY_INTERFEJS:	sprintf(cNapis, "B:Interf");	break;
 		case BLAD_ZLE_DANE:			sprintf(cNapis, "B:zlDane");	break;
 		case BLAD_ZLY_ADRES:		sprintf(cNapis, "B:Adres ");	break;
+		case BLAD_KOREKCJA_NAN:		sprintf(cNapis, "B:korNaN");	break;	//korekcja wartości "Not a Number" na liczbę
 		case BLAD_ZA_KROTKI_CZAS:	sprintf(cNapis, "B:Czas  ");	break;
 		case BLAD_BRAK_CZUJNIKA:	sprintf(cNapis, "B:Czujn ");	break;
 		case BLAD_SEMAFOR_ZAJETY:	sprintf(cNapis, "B:Semafo");	break;

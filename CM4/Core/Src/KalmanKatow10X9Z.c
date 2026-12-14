@@ -16,6 +16,7 @@
 
 //zmienne z przedrostkiem f oznaczaja macierze lub wektory na liczbach float
 static float32_t fX[KKSTAN];					//wektor stanu: 0..3=kwaternion orientacji, 4..6= błędy prędkości kątowych
+static float32_t fYży[KKPOMR];					//wektor innowacji biasów żyroskopów
 static float32_t fYa1[KKPOMR];					//wektor innowacji akcelerometru 1
 static float32_t fYa2[KKPOMR];					//wektor innowacji akcelerometru 2
 static float32_t fYm1[KKPOMR];					//wektor innowacji magnetometru 1
@@ -23,6 +24,7 @@ static float32_t fYm2[KKPOMR];					//wektor innowacji magnetometru 2
 static float32_t fYm3[KKPOMR];					//wektor innowacji magnetometru 3
 static float32_t fF[KKSTAN][KKSTAN];			//macierz przejścia wektora stanu
 static float32_t fP[KKSTAN][KKSTAN];			//macierz kowariancji predykcji
+static float32_t fRży[KKPOMR][KKPOMR];			//macierz kowariancji pomiaru biasu żyroskopów
 static float32_t fRa1[KKPOMR][KKPOMR];			//macierz kowariancji pomiaru wektora przyspieszenia 1
 static float32_t fRa2[KKPOMR][KKPOMR];			//macierz kowariancji pomiaru wektora przyspieszenia 2
 static float32_t fRm1[KKPOMR][KKPOMR];			//macierz kowariancji pomiaru wektora magnetycznego 1
@@ -31,11 +33,13 @@ static float32_t fRm3[KKPOMR][KKPOMR];			//macierz kowariancji pomiaru wektora m
 static float32_t fG[KKSTAN][KKPOMR];			//macierz sterująca
 static float32_t fQ[KKSTAN][KKSTAN];			//macierz szumu procesu
 static float32_t fI[KKSTAN][KKSTAN];			//macierz jednostkowa
+static float32_t fHży[KKPOMR][KKSTAN];			//macierz obserwacji biasów żyroskopów
 static float32_t fHa1[KKPOMR][KKSTAN];			//macierz obserwacji przyspieszenia 1
 static float32_t fHa2[KKPOMR][KKSTAN];			//macierz obserwacji przyspieszenia 2
 static float32_t fHm1[KKPOMR][KKSTAN];			//macierz obserwacji wektora magnetycznego 1
 static float32_t fHm2[KKPOMR][KKSTAN];			//macierz obserwacji wektora magnetycznego 2
 static float32_t fHm3[KKPOMR][KKSTAN];			//macierz obserwacji wektora magnetycznego 3
+static float32_t fKży[KKSTAN][KKPOMR];			//macierz wzmocnień Kalmana dla biasu żyroskopów
 static float32_t fKa1[KKSTAN][KKPOMR];			//macierz wzmocnień Kalmana dla akcelerometru 1
 static float32_t fKa2[KKSTAN][KKPOMR];			//macierz wzmocnień Kalmana dla akcelerometru 1
 static float32_t fKm1[KKSTAN][KKPOMR];			//macierz wzmocnień Kalmana dla magnetometru 1
@@ -43,8 +47,7 @@ static float32_t fKm2[KKSTAN][KKPOMR];			//macierz wzmocnień Kalmana dla magnet
 static float32_t fKm3[KKSTAN][KKPOMR];			//macierz wzmocnień Kalmana dla magnetometru 3
 
 //macierze robocze do przechowywania wyników pośrednich
-static float32_t fPHa[KKSTAN][KKPOMR];		//macierz [Stan x Pomiar] na wyniki pośrednie
-static float32_t fPHm[KKSTAN][KKPOMR];		//macierz [Stan x Pomiar] na wyniki pośrednie
+static float32_t fPH[KKSTAN][KKPOMR];		//macierz [Stan x Pomiar] na wyniki pośrednie
 static float32_t fTempSPA[KKSTAN][KKPOMR];	//macierz [Stan x Pomiar] na wyniki pośrednie A
 static float32_t fTempPSA[KKPOMR][KKSTAN];	//macierz [Pomiar x Stan] na wyniki pośrednie A
 static float32_t fTempPPA[KKPOMR][KKPOMR];	//macierz [Pomiar x Pomiar] na wyniki pośrednie A
@@ -57,6 +60,7 @@ static float32_t fTempS1B[KKSTAN];			//wektor [Stan] na wyniki pośrednie B
 
 //zmienne z przedrostkiem m oznaczają macierze (lub wektory) w formacie biblioteki ARM DSP
 static arm_matrix_instance_f32 mX   = {KKSTAN, 1, fX};					//wektor stanu
+static arm_matrix_instance_f32 mYży = {KKPOMR, 1, fYży};				//wektor innowacji biasów żyroskopów
 static arm_matrix_instance_f32 mYa1 = {KKPOMR, 1, fYa1};				//wektor innowacji akcelerometru 1
 static arm_matrix_instance_f32 mYa2 = {KKPOMR, 1, fYa2};				//wektor innowacji akcelerometru 2
 static arm_matrix_instance_f32 mYm1 = {KKPOMR, 1, fYm1};				//wektor innowacji magnetometru 1
@@ -64,6 +68,7 @@ static arm_matrix_instance_f32 mYm2 = {KKPOMR, 1, fYm2};				//wektor innowacji m
 static arm_matrix_instance_f32 mYm3 = {KKPOMR, 1, fYm3};				//wektor innowacji magnetometru 3
 static arm_matrix_instance_f32 mF   = {KKSTAN, KKSTAN, &fF[0][0]};		//macierz przejścia wektora stanu
 static arm_matrix_instance_f32 mP   = {KKSTAN, KKSTAN, &fP[0][0]};		//macierz kowariancji predykcji
+static arm_matrix_instance_f32 mRży = {KKPOMR, KKPOMR, &fRży[0][0]};	//macierz kowariancji pomiaru biasu żyroskopów
 static arm_matrix_instance_f32 mRa1 = {KKPOMR, KKPOMR, &fRa1[0][0]};	//macierz kowariancji pomiaru przyspieszenia
 static arm_matrix_instance_f32 mRa2 = {KKPOMR, KKPOMR, &fRa2[0][0]};	//macierz kowariancji pomiaru przyspieszenia
 static arm_matrix_instance_f32 mRm1 = {KKPOMR, KKPOMR, &fRm1[0][0]};	//macierz kowariancji pomiaru magnetometru
@@ -72,19 +77,20 @@ static arm_matrix_instance_f32 mRm3 = {KKPOMR, KKPOMR, &fRm3[0][0]};	//macierz k
 static arm_matrix_instance_f32 mG   = {KKSTAN, KKPOMR, &fG[0][0]};		//macierz sterująca
 static arm_matrix_instance_f32 mQ   = {KKSTAN, KKSTAN, &fQ[0][0]};		//macierz szumu procesu
 static arm_matrix_instance_f32 mI   = {KKSTAN, KKSTAN, &fI[0][0]};		//macierz jednostkowa
+static arm_matrix_instance_f32 mHży = {KKPOMR, KKSTAN, &fHży[0][0]};	//macierz obserwacji biasów żyroskopów
 static arm_matrix_instance_f32 mHa1 = {KKPOMR, KKSTAN, &fHa1[0][0]};	//macierz obserwacji wektora przyspieszenia
 static arm_matrix_instance_f32 mHa2 = {KKPOMR, KKSTAN, &fHa2[0][0]};	//macierz obserwacji wektora przyspieszenia
 static arm_matrix_instance_f32 mHm1 = {KKPOMR, KKSTAN, &fHm1[0][0]};	//macierz obserwacji wektora magnetycznego
 static arm_matrix_instance_f32 mHm2 = {KKPOMR, KKSTAN, &fHm2[0][0]};	//macierz obserwacji wektora magnetycznego
 static arm_matrix_instance_f32 mHm3 = {KKPOMR, KKSTAN, &fHm3[0][0]};	//macierz obserwacji wektora magnetycznego
+static arm_matrix_instance_f32 mKży = {KKSTAN, KKPOMR, &fKży[0][0]};	//macierz wzmocnień Kalmana dla biasu żyroskopów
 static arm_matrix_instance_f32 mKa1 = {KKSTAN, KKPOMR, &fKa1[0][0]};	//macierz wzmocnień Kalmana czujnika IMU
 static arm_matrix_instance_f32 mKa2 = {KKSTAN, KKPOMR, &fKa2[0][0]};	//macierz wzmocnień Kalmana czujnika IMU
 static arm_matrix_instance_f32 mKm1 = {KKSTAN, KKPOMR, &fKm1[0][0]};	//macierz wzmocnień Kalmana czujnika magnetometru
 static arm_matrix_instance_f32 mKm2 = {KKSTAN, KKPOMR, &fKm2[0][0]};	//macierz wzmocnień Kalmana czujnika magnetometru
 static arm_matrix_instance_f32 mKm3 = {KKSTAN, KKPOMR, &fKm3[0][0]};	//macierz wzmocnień Kalmana czujnika magnetometru
 
-static arm_matrix_instance_f32 mPHa = {KKSTAN, KKPOMR, &fPHa[0][0]};	//macierz SxPc na iloczyn P*Ha
-static arm_matrix_instance_f32 mPHm = {KKSTAN, KKPOMR, &fPHm[0][0]};	//macierz SxPa na iloczyn P*Hm
+static arm_matrix_instance_f32 mPH  = {KKSTAN, KKPOMR, &fPH[0][0]};		//macierz SxPa na iloczyn P*H
 static arm_matrix_instance_f32 mTempSPA  = {KKSTAN, KKPOMR, &fTempSPA[0][0]};
 static arm_matrix_instance_f32 mTempPSA  = {KKPOMR, KKSTAN, &fTempPSA[0][0]};
 static arm_matrix_instance_f32 mTempPPA = {KKPOMR, KKPOMR, &fTempPPA[0][0]};	//macierz Pc x Pc na wyniki pośrednie A
@@ -118,9 +124,9 @@ uint8_t InicjujFiltrKalmanaKątów10X9Z(stWymianyCM4_t *dane)
 	KatyNaKwaternion(dane->fKątAkcel, fX);		//przelicz kąty obliczone trygonometrią na kwaternion początkowy
 	//KwaternionNaKąty(fX, fYa);		//test konwersji kąt - kwaternion - kąt
 
-	fX[4] = 0.0f;	//błąd pomiaru prędkosci kątowej P
-	fX[5] = 0.0f;	//błąd pomiaru prędkosci kątowej Q
-	fX[6] = 0.0f;	//błąd pomiaru prędkosci kątowej R
+	for (uint8_t n=0; n<6; n++)
+		fX[n+4] = 0.0f;	//błąd pomiaru prędkosci kątowej
+
 	arm_mat_init_f32(&mX, KKSTAN, 1, fX);
 	arm_mat_init_f32(&mYa1, KKPOMR, 1, fYa1);
 	arm_mat_init_f32(&mYa1, KKPOMR, 1, fYa2);
@@ -137,14 +143,23 @@ uint8_t InicjujFiltrKalmanaKątów10X9Z(stWymianyCM4_t *dane)
 	fP[1][1] = WARIANCJA_PROCESU_ZYRO;
 	fP[2][2] = WARIANCJA_PROCESU_ZYRO;
 	fP[3][3] = WARIANCJA_PROCESU_ZYRO;
-	fP[4][4] = 1.0e-2;
-	fP[5][5] = 1.0e-2;
-	fP[6][6] = 1.0e-2;
+	fP[4][4] = WARIANCJA_POMIARU_ZYRO1;
+	fP[5][5] = WARIANCJA_POMIARU_ZYRO1;
+	fP[6][6] = WARIANCJA_POMIARU_ZYRO1;
+	fP[7][7] = WARIANCJA_POMIARU_ZYRO2;
+	fP[8][8] = WARIANCJA_POMIARU_ZYRO2;
+	fP[9][9] = WARIANCJA_POMIARU_ZYRO2;
 	arm_mat_init_f32(&mP, KKSTAN, KKSTAN, &fP[0][0]);
 
 	//inicjalizacja macierzy wariancji procesu
 	memset(fQ, 0, sizeof(float) * KKSTAN * KKSTAN);	//wypełnij zerami
 	arm_mat_init_f32(&mQ, KKSTAN, KKSTAN, &fQ[0][0]);
+
+	memset(fRży, 0, sizeof(float) * KKPOMR * KKPOMR);
+	fRży[0][0] = WARIANCJA_POMIARU_ZYRO1;
+	fRży[1][1] = WARIANCJA_POMIARU_ZYRO1;
+	fRży[2][2] = WARIANCJA_POMIARU_ZYRO1;
+	arm_mat_init_f32(&mRży, KKPOMR, KKPOMR, &fRży[0][0]);
 
 	//inicjalizacja macierzy wariancji pomiaru akcelerometrem
 	memset(fRa1, 0, sizeof(float) * KKPOMR * KKPOMR);
@@ -186,17 +201,44 @@ uint8_t InicjujFiltrKalmanaKątów10X9Z(stWymianyCM4_t *dane)
 		fI[n][n] = 1.0f;
 	arm_mat_init_f32(&mI, KKSTAN, KKSTAN, &fI[0][0]);
 
+	memset(fHży, 0, sizeof(float) * KKPOMR * KKSTAN);
+	arm_mat_init_f32(&mHży, KKPOMR, KKSTAN, &fHży[0][0]);	//macierz obserwacji biasów żyroskopów
+
 	memset(fHa1, 0, sizeof(float) * KKPOMR * KKSTAN);
 	arm_mat_init_f32(&mHa1, KKPOMR, KKSTAN, &fHa1[0][0]);	//macierz obserwacji wektora przyspieszenia 1
 
 	memset(fHa2, 0, sizeof(float) * KKPOMR * KKSTAN);
 	arm_mat_init_f32(&mHa2, KKPOMR, KKSTAN, &fHa2[0][0]);	//macierz obserwacji wektora przyspieszenia 2
 
-	arm_mat_init_f32(&mKa1, KKSTAN, KKPOMR, &fKa1[0][0]);	//macierz wzmocnień Kalmana
-	arm_mat_init_f32(&mKa2, KKSTAN, KKPOMR, &fKa2[0][0]);	//macierz wzmocnień Kalmana
+	memset(fHm1, 0, sizeof(float) * KKPOMR * KKSTAN);
+	arm_mat_init_f32(&mHm1, KKPOMR, KKSTAN, &fHm1[0][0]);	//macierz obserwacji wektora magnetycznego 1
 
-	memset(fPHa, 0, sizeof(float) * KKSTAN * KKPOMR);
-	arm_mat_init_f32(&mPHa, KKSTAN, KKPOMR, &fPHa[0][0]);
+	memset(fHm2, 0, sizeof(float) * KKPOMR * KKSTAN);
+	arm_mat_init_f32(&mHm2, KKPOMR, KKSTAN, &fHm2[0][0]);	//macierz obserwacji wektora magnetycznego 2
+
+	memset(fHm3, 0, sizeof(float) * KKPOMR * KKSTAN);
+	arm_mat_init_f32(&mHm2, KKPOMR, KKSTAN, &fHm3[0][0]);	//macierz obserwacji wektora magnetycznego 3
+
+	memset(fKży, 0, sizeof(float) * KKSTAN * KKPOMR);
+	arm_mat_init_f32(&mKży, KKSTAN, KKPOMR, &fKży[0][0]);	//macierz wzmocnień Kalmana biasu żyroskopów
+
+	memset(fKa1, 0, sizeof(float) * KKSTAN * KKPOMR);
+	arm_mat_init_f32(&mKa1, KKSTAN, KKPOMR, &fKa1[0][0]);	//macierz wzmocnień Kalmana dla akcelerometru 1
+
+	memset(fKa2, 0, sizeof(float) * KKSTAN * KKPOMR);
+	arm_mat_init_f32(&mKa2, KKSTAN, KKPOMR, &fKa2[0][0]);	//macierz wzmocnień Kalmana dla akcelerometru 2
+
+	memset(fKm1, 0, sizeof(float) * KKSTAN * KKPOMR);
+	arm_mat_init_f32(&mKm1, KKSTAN, KKPOMR, &fKm1[0][0]);	//macierz wzmocnień Kalmana dla magnetometru 1
+
+	memset(fKm2, 0, sizeof(float) * KKSTAN * KKPOMR);
+	arm_mat_init_f32(&mKm2, KKSTAN, KKPOMR, &fKm2[0][0]);	//macierz wzmocnień Kalmana dla magnetometru 2
+
+	memset(fKm3, 0, sizeof(float) * KKSTAN * KKPOMR);
+	arm_mat_init_f32(&mKm3, KKSTAN, KKPOMR, &fKm3[0][0]);	//macierz wzmocnień Kalmana dla magnetometru 3
+
+	memset(fPH, 0, sizeof(float) * KKSTAN * KKPOMR);
+	arm_mat_init_f32(&mPH, KKSTAN, KKPOMR, &fPH[0][0]);
 
 	memset(fTempPPA, 0, sizeof(float) * KKPOMR * KKPOMR);
 	arm_mat_init_f32(&mTempPPA, KKPOMR, KKPOMR, &fTempPPA[0][0]);
@@ -277,9 +319,22 @@ uint8_t PredykcjaFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fP
 			fX[0] = 1.0f; //napraw kwaternion
 	}
 
+	//jeżeli biasy są uszkodzone to je napraw
+	for (uint8_t n=KWATER; n<KKSTAN; n++)
+	{
+		if (isnan(fX[n]))
+		{
+			fX[n] = 0.0f;
+			cBłąd = BLAD_KOREKCJA_NAN;
+		}
+	}
+
 	//jeżeli macierz P jest NaN to ją inicjuj
-	if (isnan(fP[0][0]))
-		memset(fP, 0, sizeof(float) * KKSTAN * KKSTAN);
+//	if (isnan(fP[0][0]))
+//	{
+//		memset(fP, 0, sizeof(float) * KKSTAN * KKSTAN);
+//		cBłąd = BLAD_KOREKCJA_NAN;
+//	}
 
 	//Macierz F przejścia wektora stanu: F = I + 0.5 * Omega * dt - wymaga zasilenie starym kwaternionem, więc wypełniam ją jeszcze przed predykcją
 	fF[0][0] =  1.0f;
@@ -323,6 +378,9 @@ uint8_t PredykcjaFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fP
 	fF[4][4] = 1.0f;
 	fF[5][5] = 1.0f;
 	fF[6][6] = 1.0f;
+	fF[7][7] = 1.0f;
+	fF[8][8] = 1.0f;
+	fF[9][9] = 1.0f;
 
 	//Predykcja kwaternionu
 	fTempS1A[0] = fX[0] + fDeltaCzasu * 0.5f * (-fX[1] * fOmega[0] - fX[2] * fOmega[1] - fX[3] * fOmega[2]);	//kwaternion w:
@@ -345,16 +403,14 @@ uint8_t PredykcjaFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fP
 
 	//przygotuj prędkość kątową z usunietym biasem jako średnią obu żyroskopów
 	for (uint8_t n=0; n<3; n++)
-		dane->stBSP.fZyro[n] = ((dane->fZyroKal1[n] - fX[n+4]) + (dane->fZyroKal2[n] - fX[n+7])) / 2;
+		//dane->stBSP.fZyro[n] = ((dane->fZyroKal1[n] - fX[n+4]) + (dane->fZyroKal2[n] - fX[n+7])) / 2;
+		dane->stBSP.fZyro[n] = dane->fZyroKal1[n] - fX[n+4];	//testowo tylko jeden żyroskop
 
 	//2 Oblicz predykcję kowariancji (niepewności) nowej wartości:  P(n+1) = F * P(n) * F^T + Q
 	//Obliczenie szumu procesu Q składajacego się z szumu kwaterniony na który wpływa żyroskop i szumu błędu żyroskopów
 	//Najpierw szum procesu dla żyroskopu wpływającego na kwaternion: Qzyro = Gg * Qg * Gg^T
 	memset(fTempPPA, 0, sizeof(float) * KKPOMR * KKPOMR);	//wypełnij zerami macierz roboczą Qg
 
-	/*fTempPPA[0][0] = fDeltaCzasu * WARIANCJA_SZUMU_ZYRO;
-	fTempPPA[1][1] = fDeltaCzasu * WARIANCJA_SZUMU_ZYRO;
-	fTempPPA[2][2] = fDeltaCzasu * WARIANCJA_SZUMU_ZYRO;*/
 	fTempPPA[0][0] = fDeltaCzasu * 0.25 * (fWariancjaPomiaruŻyro1 + fWariancjaPomiaruŻyro2);	//stała wariancji szumu pomiaru jak zmienna aby można ją było zmieniać w trakcie pracy
 	fTempPPA[1][1] = fDeltaCzasu * 0.25 * (fWariancjaPomiaruŻyro1 + fWariancjaPomiaruŻyro2);
 	fTempPPA[2][2] = fDeltaCzasu * 0.25 * (fWariancjaPomiaruŻyro1 + fWariancjaPomiaruŻyro2);
@@ -386,9 +442,6 @@ uint8_t PredykcjaFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fP
 	cBłąd |= arm_mat_mult_f32(&mTempSPA, &mTempPSA, &mQ);
 
 	//teraz szum procesu dla błędu żyro: wariancja dryftu błędu żyro * dt
-	/*fQ[4][4] = fDeltaCzasu * WARIANCJA_PROCESU_ZYRO;
-	fQ[5][5] = fDeltaCzasu * WARIANCJA_PROCESU_ZYRO;
-	fQ[6][6] = fDeltaCzasu * WARIANCJA_PROCESU_ZYRO;*/
 	fQ[4][4] = fDeltaCzasu * fWariancjaProcesuŻyro;		//stała wariancji szumu procesu jak zmienna aby można ją było zmieniać w trakcie pracy
 	fQ[5][5] = fDeltaCzasu * fWariancjaProcesuŻyro;
 	fQ[6][6] = fDeltaCzasu * fWariancjaProcesuŻyro;
@@ -417,7 +470,9 @@ uint8_t PredykcjaFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fP
 // Estymata_x(n) = Estymata_x(n-1) + K(n) * (z(n) - H * Estymata_x(n-1))
 // gdzie macierz wzmocnienia Kalmana: K(n) = P(n-1) * H^T * (H * P(n-1) * H^T + R(n))^-1
 // Następnie znajduje nową macierz kowariancji P(n) = (I - K(n) * H) * P(n-1) * (I * K(n) * H)^T + K(n) * R(n) * K(n)^T
-// Parametry: *fAkcel - wskaźnik na dane akcelerometru
+// Parametry:
+//	*fAkcel - wskaźnik na dane akcelerometru
+//  *dane - wskaźnik na strukturę danych autopilota
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
 uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(float *fAkcel, stWymianyCM4_t *dane)
@@ -468,23 +523,23 @@ uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 
 	//liczę współczynnik wzmocnienia Kalmana: mK,
 
-	//najpierw transponowane H -> mTempSPc	 [Pomiar x Stan] -> [Stan x Pomiar]
+	//najpierw transponowane H -> mTempSPA	 [Pomiar x Stan] -> [Stan x Pomiar]
 	cBłąd |= arm_mat_trans_f32(&mHa1, &mTempSPA);
 
-	// P(n-1) * (H^T) -> mPHa				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPHa);
+	// P(n-1) * (H^T) -> mPH				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPH);
 
-	//H * (P(n-1)*H^T) -> fTempPPcA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mHa1, &mPHa, &mTempPPA);
+	//H * (P(n-1)*H^T) -> mTempPPA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mHa1, &mPH, &mTempPPA);
 
-	//(H*P(n-1)*H^T) + R(n) -> fTempPPcB	[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
+	//(H*P(n-1)*H^T) + R(n) -> mTempPPB	[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
 	cBłąd |= arm_mat_add_f32(&mTempPPA, &mRa1, &mTempPPB);
 
-	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> fTempPPcA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
+	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> mTempPPA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
 	cBłąd |= arm_mat_inverse_f32(&mTempPPB, &mTempPPA);
 
 	//finalne mnożenie: (P(n-1)*H^T) * ((H*P(n-1)*H^T+R(n))^-1) -> mK	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mPHa, &mTempPPA, &mKa1);
+	cBłąd |= arm_mat_mult_f32(&mPH, &mTempPPA, &mKa1);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
 	if (fNormaOmega > MAX_OMEGA)
@@ -513,13 +568,11 @@ uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 		fX[n] = fTempS1A[n];
 
 	//przepisanie estymaty błędu do wektora stanu
-	for (uint8_t n=KWATER; n<(KWATER + KKPOMR); n++)
+	for (uint8_t n=KWATER; n<KKSTAN; n++)
 		fX[n] = fTempS1B[n];
-
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
 	NormalizujKwaternionP(fX, &mP);
-
 
 	//teraz liczę macierz wariancji i kowariancji, zaczynam od  K(n) * H -> mTempSSA	 [Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
 	cBłąd |= arm_mat_mult_f32(&mKa1, &mHa1, &mTempSSA);
@@ -536,7 +589,7 @@ uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 	//mnożenie: (I-K(n)*H)*P(n-1) * (I-K(n)*H)^T
 	cBłąd |= arm_mat_mult_f32(&mTempSSA, &mTempSSC, &mTempSSB);
 
-	//mnożenie 	K(n) * R(n)  -> mTempSPc  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
+	//mnożenie 	K(n) * R(n)  -> mTempSPA  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
 	cBłąd |= arm_mat_mult_f32(&mKa1, &mRa1, &mTempSPA);
 
 	//transpozycja K(n)^T -> mTempM24  		[Stan x Pomiar] -> [Pomiar x Stan]
@@ -557,7 +610,9 @@ uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 // Estymata_x(n) = Estymata_x(n-1) + K(n) * (z(n) - H * Estymata_x(n-1))
 // gdzie macierz wzmocnienia Kalmana: K(n) = P(n-1) * H^T * (H * P(n-1) * H^T + R(n))^-1
 // Następnie znajduje nową macierz kowariancji P(n) = (I - K(n) * H) * P(n-1) * (I * K(n) * H)^T + K(n) * R(n) * K(n)^T
-// Parametry: *fAkcel - wskaźnik na dane akcelerometru
+// Parametry:
+//	*fAkcel - wskaźnik na dane akcelerometru
+//  *dane - wskaźnik na strukturę danych autopilota
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
 uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(float *fAkcel, stWymianyCM4_t *dane)
@@ -608,23 +663,23 @@ uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 
 	//liczę współczynnik wzmocnienia Kalmana: mK,
 
-	//najpierw transponowane H -> mTempSPc	 [Pomiar x Stan] -> [Stan x Pomiar]
+	//najpierw transponowane H -> mTempSPA	 [Pomiar x Stan] -> [Stan x Pomiar]
 	cBłąd |= arm_mat_trans_f32(&mHa2, &mTempSPA);
 
-	// P(n-1) * (H^T) -> mPHa				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPHa);
+	// P(n-1) * (H^T) -> mPH				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPH);
 
-	//H * (P(n-1)*H^T) -> fTempPPcA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mHa2, &mPHa, &mTempPPA);
+	//H * (P(n-1)*H^T) -> mTempPPA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mHa2, &mPH, &mTempPPA);
 
-	//(H*P(n-1)*H^T) + R(n) -> fTempPPcB	[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
+	//(H*P(n-1)*H^T) + R(n) -> mTempPPB		[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
 	cBłąd |= arm_mat_add_f32(&mTempPPA, &mRa2, &mTempPPB);
 
-	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> fTempPPcA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
+	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> mTempPPA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
 	cBłąd |= arm_mat_inverse_f32(&mTempPPB, &mTempPPA);
 
 	//finalne mnożenie: (P(n-1)*H^T) * ((H*P(n-1)*H^T+R(n))^-1) -> mK	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mPHa, &mTempPPA, &mKa2);
+	cBłąd |= arm_mat_mult_f32(&mPH, &mTempPPA, &mKa2);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
 	if (fNormaOmega > fNormaOmega)
@@ -653,13 +708,11 @@ uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 		fX[n] = fTempS1A[n];
 
 	//przepisanie estymaty błędu do wektora stanu
-	for (uint8_t n=KWATER; n<(KWATER + KKPOMR); n++)
+	for (uint8_t n=KWATER; n<KKSTAN; n++)
 		fX[n] = fTempS1B[n];
-
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
 	NormalizujKwaternionP(fX, &mP);
-
 
 	//teraz liczę macierz wariancji i kowariancji, zaczynam od  K(n) * H -> mTempSSA	 [Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
 	cBłąd |= arm_mat_mult_f32(&mKa2, &mHa2, &mTempSSA);
@@ -676,7 +729,7 @@ uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 	//mnożenie: (I-K(n)*H)*P(n-1) * (I-K(n)*H)^T
 	cBłąd |= arm_mat_mult_f32(&mTempSSA, &mTempSSC, &mTempSSB);
 
-	//mnożenie 	K(n) * R(n)  -> mTempSPc  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
+	//mnożenie 	K(n) * R(n)  -> mTempSPA  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
 	cBłąd |= arm_mat_mult_f32(&mKa2, &mRa2, &mTempSPA);
 
 	//transpozycja K(n)^T -> mTempM24  		[Stan x Pomiar] -> [Pomiar x Stan]
@@ -697,7 +750,9 @@ uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 // Estymata_x(n) = Estymata_x(n-1) + K(n) * (z(n) - H * Estymata_x(n-1))
 // gdzie macierz wzmocnienia Kalmana: K(n) = P(n-1) * H^T * (H * P(n-1) * H^T + R(n))^-1
 // Następnie znajduje nową macierz kowariancji P(n) = (I - K(n) * H) * P(n-1) * (I * K(n) * H)^T + K(n) * R(n) * K(n)^T
-// Parametry: *fMagne - wskaźnik składowe magnetometru
+// Parametry:
+//	*fMagne - wskaźnik składowe magnetometru
+//  *dane - wskaźnik na strukturę danych autopilota
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
 uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymianyCM4_t *dane)
@@ -722,6 +777,7 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	{
 		fMagNormalizowany[n] = *(fMagne+n) / fNorma;
 		fYm1[n] = fMagNormalizowany[n] - fModelMag[n];	//Innowacja: y = z - h
+		dane->stKalmanKąta.fYm1[n] = fYm1[n];
 	}
 
 	//Macierz obserwacji Ha  [Pomiar x Stan]
@@ -744,23 +800,23 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	fHm1[2][3] =  2.0f *  fRefMagX * fX[1] + 2.0f * fRefMagY * fX[2];
 
 	//liczę współczynnik wzmocnienia Kalmana: mK,
-	//najpierw transponowane H -> mTempSPc	 [Pomiar x Stan] -> [Stan x Pomiar]
+	//najpierw transponowane H -> mTempSPA	 [Pomiar x Stan] -> [Stan x Pomiar]
 	cBłąd |= arm_mat_trans_f32(&mHm1, &mTempSPA);
 
-	// P(n-1) * (H^T) -> mPHa				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPHm);
+	// P(n-1) * (H^T) -> mPH				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPH);
 
-	//H * (P(n-1)*H^T) -> fTempPPcA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mHm1, &mPHm, &mTempPPA);
+	//H * (P(n-1)*H^T) -> mTempPPA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mHm1, &mPH, &mTempPPA);
 
-	//(H*P(n-1)*H^T) + R(n) -> fTempPPcB	[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
+	//(H*P(n-1)*H^T) + R(n) -> mTempPPB		[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
 	cBłąd |= arm_mat_add_f32(&mTempPPA, &mRm1, &mTempPPB);
 
-	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> fTempPPcA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
+	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> mTempPPA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
 	cBłąd |= arm_mat_inverse_f32(&mTempPPB, &mTempPPA);
 
 	//finalne mnożenie: (P(n-1)*H^T) * ((H*P(n-1)*H^T+R(n))^-1) -> mK	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mPHm, &mTempPPA, &mKm1);
+	cBłąd |= arm_mat_mult_f32(&mPH, &mTempPPA, &mKm1);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
 	if (fNormaOmega > fNormaOmega)
@@ -789,8 +845,11 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 		fX[n] = fTempS1A[n];
 
 	//przepisanie estymaty błędu do wektora stanu
-	for (uint8_t n=KWATER; n<(KWATER + KKPOMR); n++)
+	for (uint8_t n=KWATER; n<KKSTAN; n++)
 		fX[n] = fTempS1B[n];
+
+	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
+	NormalizujKwaternionP(fX, &mP);
 
 	//teraz liczę macierz wariancji i kowariancji, zaczynam od  K(n) * H -> mTempSSA	 [Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
 	cBłąd |= arm_mat_mult_f32(&mKm1, &mHm1, &mTempSSA);
@@ -807,7 +866,7 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	//mnożenie: (I-K(n)*H)*P(n-1) * (I-K(n)*H)^T
 	cBłąd |= arm_mat_mult_f32(&mTempSSA, &mTempSSC, &mTempSSB);
 
-	//mnożenie 	K(n) * R(n)  -> mTempSPc  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
+	//mnożenie 	K(n) * R(n)  -> mTempSPA  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
 	cBłąd |= arm_mat_mult_f32(&mKm1, &mRm1, &mTempSPA);
 
 	//transpozycja K(n)^T -> mTempM24  		[Stan x Pomiar] -> [Pomiar x Stan]
@@ -828,7 +887,9 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 // Estymata_x(n) = Estymata_x(n-1) + K(n) * (z(n) - H * Estymata_x(n-1))
 // gdzie macierz wzmocnienia Kalmana: K(n) = P(n-1) * H^T * (H * P(n-1) * H^T + R(n))^-1
 // Następnie znajduje nową macierz kowariancji P(n) = (I - K(n) * H) * P(n-1) * (I * K(n) * H)^T + K(n) * R(n) * K(n)^T
-// Parametry: *fMagne - wskaźnik składowe magnetometru
+// Parametry:
+//	*fMagne - wskaźnik składowe magnetometru
+//  *dane - wskaźnik na strukturę danych autopilota
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
 uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymianyCM4_t *dane)
@@ -853,6 +914,7 @@ uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	{
 		fMagNormalizowany[n] = *(fMagne+n) / fNorma;
 		fYm2[n] = fMagNormalizowany[n] - fModelMag[n];	//Innowacja: y = z - h
+		dane->stKalmanKąta.fYm2[n] = fYm2[n];
 	}
 
 	//Macierz obserwacji Ha  [Pomiar x Stan]
@@ -875,23 +937,23 @@ uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	fHm2[2][3] =  2.0f *  fRefMagX * fX[1] + 2.0f * fRefMagY * fX[2];
 
 	//liczę współczynnik wzmocnienia Kalmana: mK,
-	//najpierw transponowane H -> mTempSPc	 [Pomiar x Stan] -> [Stan x Pomiar]
+	//najpierw transponowane H -> mTempSPA	 [Pomiar x Stan] -> [Stan x Pomiar]
 	cBłąd |= arm_mat_trans_f32(&mHm2, &mTempSPA);
 
-	// P(n-1) * (H^T) -> mPHa				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPHm);
+	// P(n-1) * (H^T) -> mPH				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPH);
 
-	//H * (P(n-1)*H^T) -> fTempPPcA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mHm2, &mPHm, &mTempPPA);
+	//H * (P(n-1)*H^T) -> mTempPPA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mHm2, &mPH, &mTempPPA);
 
-	//(H*P(n-1)*H^T) + R(n) -> fTempPPcB	[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
+	//(H*P(n-1)*H^T) + R(n) -> mTempPPB		[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
 	cBłąd |= arm_mat_add_f32(&mTempPPA, &mRm2, &mTempPPB);
 
-	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> fTempPPcA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
+	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> mTempPPA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
 	cBłąd |= arm_mat_inverse_f32(&mTempPPB, &mTempPPA);
 
 	//finalne mnożenie: (P(n-1)*H^T) * ((H*P(n-1)*H^T+R(n))^-1) -> mK	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mPHm, &mTempPPA, &mKm2);
+	cBłąd |= arm_mat_mult_f32(&mPH, &mTempPPA, &mKm2);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
 	if (fNormaOmega > fNormaOmega)
@@ -920,8 +982,11 @@ uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 		fX[n] = fTempS1A[n];
 
 	//przepisanie estymaty błędu do wektora stanu
-	for (uint8_t n=KWATER; n<(KWATER + KKPOMR); n++)
+	for (uint8_t n=KWATER; n<KKSTAN; n++)
 		fX[n] = fTempS1B[n];
+
+	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
+	NormalizujKwaternionP(fX, &mP);
 
 	//teraz liczę macierz wariancji i kowariancji, zaczynam od  K(n) * H -> mTempSSA	 [Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
 	cBłąd |= arm_mat_mult_f32(&mKm2, &mHm2, &mTempSSA);
@@ -938,7 +1003,7 @@ uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	//mnożenie: (I-K(n)*H)*P(n-1) * (I-K(n)*H)^T
 	cBłąd |= arm_mat_mult_f32(&mTempSSA, &mTempSSC, &mTempSSB);
 
-	//mnożenie 	K(n) * R(n)  -> mTempSPc  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
+	//mnożenie 	K(n) * R(n)  -> mTempSPA  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
 	cBłąd |= arm_mat_mult_f32(&mKm2, &mRm2, &mTempSPA);
 
 	//transpozycja K(n)^T -> mTempM24  		[Stan x Pomiar] -> [Pomiar x Stan]
@@ -959,7 +1024,9 @@ uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 // Estymata_x(n) = Estymata_x(n-1) + K(n) * (z(n) - H * Estymata_x(n-1))
 // gdzie macierz wzmocnienia Kalmana: K(n) = P(n-1) * H^T * (H * P(n-1) * H^T + R(n))^-1
 // Następnie znajduje nową macierz kowariancji P(n) = (I - K(n) * H) * P(n-1) * (I * K(n) * H)^T + K(n) * R(n) * K(n)^T
-// Parametry: *fMagne - wskaźnik składowe magnetometru
+// Parametry:
+//	*fMagne - wskaźnik składowe magnetometru
+//  *dane - wskaźnik na strukturę danych autopilota
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
 uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymianyCM4_t *dane)
@@ -984,9 +1051,10 @@ uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	{
 		fMagNormalizowany[n] = *(fMagne+n) / fNorma;
 		fYm3[n] = fMagNormalizowany[n] - fModelMag[n];	//Innowacja: y = z - h
+		dane->stKalmanKąta.fYm3[n] = fYm3[n];
 	}
 
-	//Macierz obserwacji Ha  [Pomiar x Stan]
+	//Macierz obserwacji Hm3  [Pomiar x Stan]
 	// Wiersz 0: pochodne hx
 	fHm3[0][0] =  2.0f * (fRefMagY * fX[3] - fRefMagZ * fX[2]);
 	fHm3[0][1] =  2.0f * (fRefMagY * fX[2] + fRefMagZ * fX[3]);
@@ -1006,23 +1074,23 @@ uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	fHm3[2][3] =  2.0f *  fRefMagX * fX[1] + 2.0f * fRefMagY * fX[2];
 
 	//liczę współczynnik wzmocnienia Kalmana: mK,
-	//najpierw transponowane H -> mTempSPc	 [Pomiar x Stan] -> [Stan x Pomiar]
+	//najpierw transponowane H -> mTempSPA	 [Pomiar x Stan] -> [Stan x Pomiar]
 	cBłąd |= arm_mat_trans_f32(&mHm3, &mTempSPA);
 
-	// P(n-1) * (H^T) -> mPHa				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPHm);
+	// P(n-1) * (H^T) -> mPH				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPH);
 
-	//H * (P(n-1)*H^T) -> fTempPPcA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mHm3, &mPHm, &mTempPPA);
+	//H * (P(n-1)*H^T) -> mTempPPA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mHm3, &mPH, &mTempPPA);
 
-	//(H*P(n-1)*H^T) + R(n) -> fTempPPcB	[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
+	//(H*P(n-1)*H^T) + R(n) -> mTempPPB		[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
 	cBłąd |= arm_mat_add_f32(&mTempPPA, &mRm3, &mTempPPB);
 
-	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> fTempPPcA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
+	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> mTempPPA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
 	cBłąd |= arm_mat_inverse_f32(&mTempPPB, &mTempPPA);
 
 	//finalne mnożenie: (P(n-1)*H^T) * ((H*P(n-1)*H^T+R(n))^-1) -> mK	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
-	cBłąd |= arm_mat_mult_f32(&mPHm, &mTempPPA, &mKm3);
+	cBłąd |= arm_mat_mult_f32(&mPH, &mTempPPA, &mKm3);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
 	if (fNormaOmega > fNormaOmega)
@@ -1051,8 +1119,11 @@ uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 		fX[n] = fTempS1A[n];
 
 	//przepisanie estymaty błędu do wektora stanu
-	for (uint8_t n=KWATER; n<(KWATER + KKPOMR); n++)
+	for (uint8_t n=KWATER; n<KKSTAN; n++)
 		fX[n] = fTempS1B[n];
+
+	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
+	NormalizujKwaternionP(fX, &mP);
 
 	//teraz liczę macierz wariancji i kowariancji, zaczynam od  K(n) * H -> mTempSSA	 [Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
 	cBłąd |= arm_mat_mult_f32(&mKm3, &mHm3, &mTempSSA);
@@ -1069,7 +1140,7 @@ uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	//mnożenie: (I-K(n)*H)*P(n-1) * (I-K(n)*H)^T
 	cBłąd |= arm_mat_mult_f32(&mTempSSA, &mTempSSC, &mTempSSB);
 
-	//mnożenie 	K(n) * R(n)  -> mTempSPc  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
+	//mnożenie 	K(n) * R(n)  -> mTempSPA  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
 	cBłąd |= arm_mat_mult_f32(&mKm3, &mRm3, &mTempSPA);
 
 	//transpozycja K(n)^T -> mTempM24  		[Stan x Pomiar] -> [Pomiar x Stan]
@@ -1084,6 +1155,106 @@ uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 }
 
 
+
+////////////////////////////////////////////////////////////////////////////////
+// Funkcja aktualizuje stan filtra na podstawie nowego pomiaru żyroskopami
+// Parametry:
+//	*fPredkościKątowe1, *fPredkościKątowe1 - wskaźnik na składowe prędkoiści kątowych obu żyroskopów
+//  *dane - wskaźnik na strukturę danych autopilota
+// Zwraca: kod błędu
+////////////////////////////////////////////////////////////////////////////////
+uint8_t AktulizacjaRóżnicąŻyroFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fPredkościKątowe2, stWymianyCM4_t *dane)
+{
+	uint8_t cBłąd = BLAD_OK;
+
+	//obliczenie innowacji
+	for (uint8_t n=0; n<KKPOMR; n++)
+		fYży[n] = *(fPredkościKątowe1 + n) - *(fPredkościKątowe2 + n) - (fX[4+n] - fX[7+n]);
+
+	//macierz obserwacji biasu żyroskopów  [Pomiar x Stan]
+	fHży[0][4] = fHży[1][5] = fHży[2][6] =  1.0f;
+	fHży[0][7] = fHży[1][7] = fHży[2][9] = -1.0f;
+
+	//liczę współczynnik wzmocnienia Kalmana: mKży,
+	//najpierw transponowane H -> mTempSPA	 [Pomiar x Stan] -> [Stan x Pomiar]
+	cBłąd |= arm_mat_trans_f32(&mHży, &mTempSPA);
+
+	// P(n-1) * (H^T) -> mPH				[Stan x Stan] * [Stan x Pomiar] = [Stan x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mP, &mTempSPA, &mPH);
+
+	//H * (P(n-1)*H^T) -> mTempPPA			[Pomiar x Stan] * [Stan x Pomiar] = [Pomiar x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mHży, &mPH, &mTempPPA);
+
+	//(H*P(n-1)*H^T) + R(n) -> mTempPPB 	[Pomiar x Pomiar] + [Pomiar x Pomiar] = [Pomiar x Pomiar]
+	cBłąd |= arm_mat_add_f32(&mTempPPA, &mRży, &mTempPPB);
+
+	//inwersja powyższego: (H*P(n-1)*H^T+R(n))^-1 -> mTempPPA	[Pomiar x Pomiar] -> [Pomiar x Pomiar]
+	cBłąd |= arm_mat_inverse_f32(&mTempPPB, &mTempPPA);
+
+	//finalne mnożenie: (P(n-1)*H^T) * ((H*P(n-1)*H^T+R(n))^-1) -> mK	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mPH, &mTempPPA, &mKży);
+
+	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
+	if (fNormaOmega > fNormaOmega)
+	{
+		for (uint8_t i = 4; i < KKSTAN; i++)
+		{
+			for (uint8_t j = 0; j < KKPOMR; j++)
+				fKży[i][j] = 0.0f;
+		}
+	}
+	for (uint8_t n=0; n<KKPOMR; n++)
+		dane->stKalmanKąta.fKży[n] = fKży[n][n];
+
+	//Estymata_x(n) = Estymata_x(n-1) + K(n) * y(n)
+	//mnożenie przez K: K(n) *  y(n)		[Stan x Pomiar] * [Pomiar] = [Stan]
+	cBłąd |= arm_mat_mult_f32(&mKży, &mYży, &mTempS1A);
+
+	//dodanie poprzedniej estymaty: Estymata_x(n-1) + K(n)*(z(n)-H*X(n-1))	[Stan] + [Stan] = [Stan]
+	cBłąd |= arm_mat_add_f32(&mX, &mTempS1A, &mTempS1B);
+
+	//normalizacja kwaternionu
+	NormalizujWektor(fTempS1B, fTempS1A, KWATER);
+
+	//przepisanie estymaty kwaternionu do wektora stanu
+	for (uint8_t n=0; n<KWATER; n++)
+		fX[n] = fTempS1A[n];
+
+	//przepisanie estymaty błędu do wektora stanu
+	for (uint8_t n=KWATER; n<KKSTAN; n++)
+		fX[n] = fTempS1B[n];
+
+	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
+	NormalizujKwaternionP(fX, &mP);
+
+	//teraz liczę macierz wariancji i kowariancji, zaczynam od  K(n) * H -> mTempSSA	 [Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
+	cBłąd |= arm_mat_mult_f32(&mKży, &mHży, &mTempSSA);
+
+	//odejmowanie (I - K(n) * H) -> mTempSSB
+	cBłąd |= arm_mat_sub_f32(&mI, &mTempSSA, &mTempSSB);
+
+	//mnożenie (I-K(n)*H) * P(n-1) -> mTempSSA 	[Stan x Stan] * [Stan x Stan] = [Stan x Stan]
+	cBłąd |= arm_mat_mult_f32(&mTempSSB, &mP, &mTempSSA);
+
+	//transpozycja: (I-K(n)*H)^T-> mTempSSC
+	cBłąd |= arm_mat_trans_f32(&mTempSSB, &mTempSSC);
+
+	//mnożenie: (I-K(n)*H)*P(n-1) * (I-K(n)*H)^T
+	cBłąd |= arm_mat_mult_f32(&mTempSSA, &mTempSSC, &mTempSSB);
+
+	//mnożenie 	K(n) * R(n)  -> mTempSPA  	[Stan x Pomiar] * [Pomiar x Pomiar] = [Stan x Pomiar]
+	cBłąd |= arm_mat_mult_f32(&mKży, &mRży, &mTempSPA);
+
+	//transpozycja K(n)^T -> mTempM24  		[Stan x Pomiar] -> [Pomiar x Stan]
+	cBłąd |= arm_mat_trans_f32(&mKży, &mTempPSA);
+
+	//mnożenie 	(K(n)*R(n)) * (K(n)^T) 	 	[Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
+	cBłąd |= arm_mat_mult_f32(&mTempSPA, &mTempPSA, &mTempSSA);
+
+	//finalne sumowanie ((I-K(n)*H)*P(n-1)*(I*K(n)*H)^T) + (K(n)*R(n)*K(n)^T) -> P(n)
+	cBłąd |= arm_mat_add_f32(&mTempSSB, &mTempSSA, &mP);
+	return cBłąd;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 // Funkcja normalizuje kwaternion i uwzględnia jego zmianę w macierzy P kowariancji predykcji: P = J * P * J^T
@@ -1121,6 +1292,9 @@ uint8_t NormalizujKwaternionP(float *q, arm_matrix_instance_f32 *mP)
     fJ[4][4] = 1.0f;
     fJ[5][5] = 1.0f;
     fJ[6][6] = 1.0f;
+    fJ[7][7] = 1.0f;
+    fJ[8][8] = 1.0f;
+    fJ[9][9] = 1.0f;
 
     //Obliczam: P = J * P * J^T
     cBłąd |= arm_mat_mult_f32(&mJ, mP, &mTempSSA);

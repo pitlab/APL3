@@ -307,7 +307,7 @@ float PobierzZmiennaTele(uint16_t sZmienna, stWymianyCM4_t *stDane, stWymianyCM7
 	case TID_DLUG_VMAG2:	fZmiennaTele = stDane->fDługośćWektoraMagn[1];	break;
 	case TID_DLUG_VMAG3:	fZmiennaTele = stDane->fDługośćWektoraMagn[2];	break;
 	case TID_TEMPIMU1:		fZmiennaTele = stDane->fTemper[TEMP_IMU1];	break;
-	case TID_TEMPIMU2:		fZmiennaTele = stDane->fTemper[TEMP_IMU1];	break;
+	case TID_TEMPIMU2:		fZmiennaTele = stDane->fTemper[TEMP_IMU2];	break;
 
 	//zmienne AHRS
 	case TID_KAT_IMU1X:		fZmiennaTele = stDane->fKątIMU1[0];			break;	//kąty z filtra komplementarnego (trygonomtria)
@@ -383,17 +383,16 @@ float PobierzZmiennaTele(uint16_t sZmienna, stWymianyCM4_t *stDane, stWymianyCM7
 	case TID_BSP_ZYROP:		fZmiennaTele = stDane->stBSP.fZyro[0];		break;
 	case TID_BSP_ZYROQ:		fZmiennaTele = stDane->stBSP.fZyro[1];		break;
 	case TID_BSP_ZYROR:		fZmiennaTele = stDane->stBSP.fZyro[2];		break;
-	//case TID_BSP_MAGNEX:	fZmiennaTele = stDane->stBSP.fMagne[0];		break;
-	//case TID_BSP_MAGNEY:	fZmiennaTele = stDane->stBSP.fMagne[1];		break;
-	//case TID_BSP_MAGNEZ:	fZmiennaTele = stDane->stBSP.fMagne[2];		break;
+	case TID_BSP_MAGNEX:	fZmiennaTele = stDane->stBSP.fMagne[0];		break;
+	case TID_BSP_MAGNEY:	fZmiennaTele = stDane->stBSP.fMagne[1];		break;
+	case TID_BSP_MAGNEZ:	fZmiennaTele = stDane->stBSP.fMagne[2];		break;
 
-	case TID_BSP_IMUX:		fZmiennaTele = stDane->stBSP.fKatIMU[0];	break;
-	case TID_BSP_IMUY:		fZmiennaTele = stDane->stBSP.fKatIMU[1];	break;
-	case TID_BSP_IMUZ:		fZmiennaTele = stDane->stBSP.fKatIMU[2];	break;
+	case TID_BSP_KAT_PRZE:	fZmiennaTele = stDane->stBSP.fKatIMU[0];	break;	//przefiltrowany kąt przechylenia
+	case TID_BSP_KAT_POCH:	fZmiennaTele = stDane->stBSP.fKatIMU[1];	break;	//przefiltrowany kąt pochylenia
+	case TID_BSP_KAT_ODCH:	fZmiennaTele = stDane->stBSP.fKatIMU[2];	break;	//przefiltrowany kąt odchylenia
 	case TID_BSP_AGL:		fZmiennaTele = stDane->stBSP.fWysokoscAGL;	break;
 	case TID_BSP_AMSL:		fZmiennaTele = stDane->stBSP.fWysokoscMSL;	break;
 	case TID_BSP_IAS:		fZmiennaTele = stDane->stBSP.fIAS;			break;
-	case TID_BSP_KURS:		fZmiennaTele = stDane->stBSP.fKursGeo;		break;
 
 	case TID_BSP_PRED_POLN:	fZmiennaTele = stDane->stBSP.fPredkoscN;	break;
 	case TID_BSP_PRED_WSCH:	fZmiennaTele = stDane->stBSP.fPredkoscE;	break;
@@ -579,9 +578,12 @@ float PobierzZmiennaTele(uint16_t sZmienna, stWymianyCM4_t *stDane, stWymianyCM7
 	case TID_KALMAN_KATOW_X1:	fZmiennaTele = stDane->stKalmanKąta.fX[1];					break;	//kwaternion x
 	case TID_KALMAN_KATOW_X2:	fZmiennaTele = stDane->stKalmanKąta.fX[2];					break;	//kwaternion y
 	case TID_KALMAN_KATOW_X3:	fZmiennaTele = stDane->stKalmanKąta.fX[3];					break;	//kwaternion z
-	case TID_KALMAN_KATOW_X4:	fZmiennaTele = stDane->stKalmanKąta.fX[4];					break;	//bias żyro P
-	case TID_KALMAN_KATOW_X5:	fZmiennaTele = stDane->stKalmanKąta.fX[5];					break;	//bias żyro Q
-	case TID_KALMAN_KATOW_X6:	fZmiennaTele = stDane->stKalmanKąta.fX[6];					break;	//bias żyro R
+	case TID_KALMAN_KATOW_X4:	fZmiennaTele = stDane->stKalmanKąta.fX[4];					break;	//bias żyro 1P
+	case TID_KALMAN_KATOW_X5:	fZmiennaTele = stDane->stKalmanKąta.fX[5];					break;	//bias żyro 1Q
+	case TID_KALMAN_KATOW_X6:	fZmiennaTele = stDane->stKalmanKąta.fX[6];					break;	//bias żyro 1R
+	case TID_KALMAN_KATOW_X7:	fZmiennaTele = stDane->stKalmanKąta.fX[7];					break;	//bias żyro 2P
+	case TID_KALMAN_KATOW_X8:	fZmiennaTele = stDane->stKalmanKąta.fX[8];					break;	//bias żyro 2Q
+	case TID_KALMAN_KATOW_X9:	fZmiennaTele = stDane->stKalmanKąta.fX[9];					break;	//bias żyro 2R
 
 	case TID_KALMAN_KAL_MAG_X0:		fZmiennaTele = stDane->stKalmanKalibrMag.fX[0];			break;	//kąt obrotu Phi wektora mag
 	case TID_KALMAN_KAL_MAG_X1:		fZmiennaTele = stDane->stKalmanKalibrMag.fX[1];			break;	//kąt obrotu Theta wektora mag
@@ -624,6 +626,24 @@ float PobierzZmiennaTele(uint16_t sZmienna, stWymianyCM4_t *stDane, stWymianyCM7
 	case TID_KALMAN_KATOW_KM30:	fZmiennaTele = stDane->stKalmanKąta.fKm3[0];	break;		//wzmocnienie magnetometru 3
 	case TID_KALMAN_KATOW_KM31:	fZmiennaTele = stDane->stKalmanKąta.fKm3[1];	break;
 	case TID_KALMAN_KATOW_KM32:	fZmiennaTele = stDane->stKalmanKąta.fKm3[2];	break;
+
+	case TID_KALMAN_KATOW_YA10:	fZmiennaTele = stDane->stKalmanKąta.fYa1[0];	break;		//innowacja akcelerometru1 X
+	case TID_KALMAN_KATOW_YA11:	fZmiennaTele = stDane->stKalmanKąta.fYa1[1];	break;		//innowacja akcelerometru1 Y
+	case TID_KALMAN_KATOW_YA12:	fZmiennaTele = stDane->stKalmanKąta.fYa1[2];	break;		//innowacja akcelerometru1 Z
+	case TID_KALMAN_KATOW_YA20:	fZmiennaTele = stDane->stKalmanKąta.fYa2[0];	break;		//innowacja akcelerometru2 X
+	case TID_KALMAN_KATOW_YA21:	fZmiennaTele = stDane->stKalmanKąta.fYa2[1];	break;		//innowacja akcelerometru2 Y
+	case TID_KALMAN_KATOW_YA22:	fZmiennaTele = stDane->stKalmanKąta.fYa2[2];	break;		//innowacja akcelerometru2 Z
+
+	case TID_KALMAN_KATOW_YM10:	fZmiennaTele = stDane->stKalmanKąta.fYm1[0];	break;		//innowacja magnetometru 1 X
+	case TID_KALMAN_KATOW_YM11:	fZmiennaTele = stDane->stKalmanKąta.fYm1[1];	break;		//innowacja magnetometru 1 Y
+	case TID_KALMAN_KATOW_YM12:	fZmiennaTele = stDane->stKalmanKąta.fYm1[2];	break;		//innowacja magnetometru 1 Z
+	case TID_KALMAN_KATOW_YM20:	fZmiennaTele = stDane->stKalmanKąta.fYm2[0];	break;		//innowacja magnetometru 2 X
+	case TID_KALMAN_KATOW_YM21:	fZmiennaTele = stDane->stKalmanKąta.fYm2[1];	break;		//innowacja magnetometru 2 Y
+	case TID_KALMAN_KATOW_YM22:	fZmiennaTele = stDane->stKalmanKąta.fYm2[2];	break;		//innowacja magnetometru 2 Z
+	case TID_KALMAN_KATOW_YM30:	fZmiennaTele = stDane->stKalmanKąta.fYm3[0];	break;		//innowacja magnetometru 3 X
+	case TID_KALMAN_KATOW_YM31:	fZmiennaTele = stDane->stKalmanKąta.fYm3[1];	break;		//innowacja magnetometru 3 Y
+	case TID_KALMAN_KATOW_YM32:	fZmiennaTele = stDane->stKalmanKąta.fYm3[2];	break;		//innowacja magnetometru 3 Z
+
 	default:	fZmiennaTele = -1.0f;
 	}
 	return fZmiennaTele;

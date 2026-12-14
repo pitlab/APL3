@@ -18,7 +18,7 @@
 
 #define WARIANCJA_PROCESU_ZYRO		1.0e-11f	//określa jak szybko może przesuwać sie poziom zera żyroskopu
 #define WARIANCJA_POMIARU_ZYRO1		5.0e-3f		//określa jak szybko może zmieniać sie pomiar żyroskopu
-#define WARIANCJA_POMIARU_ZYRO2		5.0e-3f		//określa jak szybko może zmieniać sie pomiar żyroskopu
+#define WARIANCJA_POMIARU_ZYRO2		6.0e-3f		//określa jak szybko może zmieniać sie pomiar żyroskopu
 #define WARIANCJA_POMIARU_ACEL1 	5.0e-3f		//określa jak szybko może zmieniać sie pomiar akcelerometru
 #define WARIANCJA_POMIARU_ACEL2 	5.0e-3f		//określa jak szybko może zmieniać sie pomiar akcelerometru
 #define WARIANCJA_POMIARU_MAGN1 	5.0e-1f		//określa jak szybko może zmieniać sie pomiar magnetometru - uwaga: do obliczenia wariancji wektor musi być znormalizowany, bo w takiej formie występuje w filtrze
@@ -35,6 +35,7 @@ uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymianyCM4_t *dane);
 uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymianyCM4_t *dane);
 uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymianyCM4_t *dane);
+uint8_t AktulizacjaRóżnicąŻyroFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fPredkościKątowe2, stWymianyCM4_t *dane);
 uint8_t NormalizujKwaternionP(float *q, arm_matrix_instance_f32 *mP);
 
 #endif /* INC_KALMANKATOW7X9Z_H_ */

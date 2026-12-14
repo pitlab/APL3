@@ -116,29 +116,30 @@
 #define TID_SERWO15				81
 #define TID_SERWO16				82
 
-#define TID_BSP_AKCELX			83
-#define TID_BSP_AKCELY			84
-#define TID_BSP_AKCELZ			85
-#define TID_BSP_ZYROP			86
-#define TID_BSP_ZYROQ			87
-#define TID_BSP_ZYROR			88
+//przefiltrowane, finalne wartości zebrane z wielu czujników
+#define TID_BSP_AKCELX			83	//przefiltrowana składowa X przyspieszenia
+#define TID_BSP_AKCELY			84	//przefiltrowana składowa Y przyspieszenia
+#define TID_BSP_AKCELZ			85	//przefiltrowana składowa Z przyspieszenia
+#define TID_BSP_ZYROP			86	//przefiltrowana prędkość kątowa P
+#define TID_BSP_ZYROQ			87	//przefiltrowana prędkość kątowa Q
+#define TID_BSP_ZYROR			88	//przefiltrowana prędkość kątowa R
 #define TID_BSP_MAGNEX			89
 #define TID_BSP_MAGNEY			90
 #define TID_BSP_MAGNEZ			91
 
-#define TID_BSP_IMUX			92
-#define TID_BSP_IMUY			93
-#define TID_BSP_IMUZ			94
-#define TID_BSP_AGL				95
-#define TID_BSP_AMSL			96
-#define TID_BSP_IAS				97
-#define TID_BSP_KURS			98
+#define TID_BSP_KAT_PRZE		92	//przefiltrowany kąt przechylenia
+#define TID_BSP_KAT_POCH		93	//przefiltrowany kąt pochylenia
+#define TID_BSP_KAT_ODCH		94	//przefiltrowany kąt odchylenia
+#define TID_BSP_AGL				95	//przefiltrowana wysokość nad gruntem
+#define TID_BSP_AMSL			96	//przefiltrowana wysokość nad poziomem morza
+#define TID_BSP_IAS				97	//przefiltrowana prędkość względem powietrza w kierunku lotu
 
-#define TID_BSP_PRED_POLN		99
-#define TID_BSP_PRED_WSCH		100
-#define TID_BSP_PRED_WDOL		101
-#define TID_BSP_SZER_GEO		102
-#define TID_BSP_DLUG_GEO		103
+
+#define TID_BSP_PRED_POLN		98	//przefiltrowana północna skłądowa prędkości względem ziemi
+#define TID_BSP_PRED_WSCH		99	//przefiltrowana wschodnia skłądowa prędkości względem ziemi
+#define TID_BSP_PRED_WDOL		100	//przefiltrowana pionowa skłądowa prędkości względem ziemi
+#define TID_BSP_SZER_GEO		101
+#define TID_BSP_DLUG_GEO		102
 
 //#define TID_DOTYK_ADC0			104
 //#define TID_DOTYK_ADC1			105
@@ -362,9 +363,30 @@
 #define TID_KALMAN_KATOW_KM31	320
 #define TID_KALMAN_KATOW_KM32	321
 
+#define TID_KALMAN_KATOW_X7		322		//bias żyro P
+#define TID_KALMAN_KATOW_X8		323		//bias żyro Q
+#define TID_KALMAN_KATOW_X9		324		//bias żyro R
+
+#define TID_KALMAN_KATOW_YA10	325		//innowacja akcelerometru1 X
+#define TID_KALMAN_KATOW_YA11	326		//innowacja akcelerometru1 Y
+#define TID_KALMAN_KATOW_YA12	327		//innowacja akcelerometru1 Z
+#define TID_KALMAN_KATOW_YA20	328		//innowacja akcelerometru2 X
+#define TID_KALMAN_KATOW_YA21	329		//innowacja akcelerometru2 Y
+#define TID_KALMAN_KATOW_YA22	330		//innowacja akcelerometru2 Z
+
+#define TID_KALMAN_KATOW_YM10	331		//innowacja magnetometru 1 X
+#define TID_KALMAN_KATOW_YM11	332		//innowacja magnetometru 1 Y
+#define TID_KALMAN_KATOW_YM12	333		//innowacja magnetometru 1 Z
+#define TID_KALMAN_KATOW_YM20	334		//innowacja magnetometru 2 X
+#define TID_KALMAN_KATOW_YM21	335		//innowacja magnetometru 2 Y
+#define TID_KALMAN_KATOW_YM22	336		//innowacja magnetometru 2 Z
+#define TID_KALMAN_KATOW_YM30	337		//innowacja magnetometru 3 X
+#define TID_KALMAN_KATOW_YM31	338		//innowacja magnetometru 3 Y
+#define TID_KALMAN_KATOW_YM32	339		//innowacja magnetometru 3 Z
+
 //max do 384
 
-#define LICZBA_ZMIENNYCH_TELEMETRYCZNYCH	322
+#define LICZBA_ZMIENNYCH_TELEMETRYCZNYCH	340
 
 #define MAX_ZMIENNYCH_TELEMETR_W_RAMCE	115		//tyle zmiennych może być przesłanych w jednej ramce telemetrycznej (ramek może być kilka)
 #define MAX_INDEKSOW_TELEMETR_W_RAMCE	128		//zmienne w ramce można wybrać z takiej puli indeksów

@@ -146,7 +146,7 @@ typedef struct _BSP
 {
 	float fPrzyspieszenie[3];		//przyspieszenie ruchu z usunietą grawitacją [m/s^2]
 	float fZyro[3];			//prędkość kątowa po FK z usuniętym biasem [rad/s]
-	//float fMagne[3];		//[uT]
+	float fMagne[3];		//[uT]
 	float fKatIMU[3];
 	float fIAS;
 	double dDlugoscGeo;
@@ -195,8 +195,10 @@ typedef struct
 	float fX[10];	//wektor stanu filtra
 	float fYa1[3];	//innowacja akcelerometrem 1
 	float fYa2[3];	//innowacja akcelerometrem 2
-	//float fKb1[3];	//wzmocnienie K dla biasu żyroskopu 1
-	//float fdb[3];	//zmiana biasu
+	float fYm1[3];	//innowacja magnetometrem 1
+	float fYm2[3];	//innowacja magnetometrem 2
+	float fYm3[3];	//innowacja magnetometrem 3
+	float fKży[3];	//wzmocnienie K dla biasu żyroskopu 1
 	float fKa1[3];	//wzmocnienie K dla biasu akcelerometru 1
 	float fKa2[3];	//wzmocnienie K dla biasu akcelerometru 2
 	float fKm1[3];	//wzmocnienie K dla biasu magnetometru 1
