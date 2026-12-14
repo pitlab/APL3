@@ -124,8 +124,8 @@ uint8_t InicjujFiltrKalmanaKątów10X9Z(stWymianyCM4_t *dane)
 	KatyNaKwaternion(dane->fKątAkcel, fX);		//przelicz kąty obliczone trygonometrią na kwaternion początkowy
 	//KwaternionNaKąty(fX, fYa);		//test konwersji kąt - kwaternion - kąt
 
-	for (uint8_t n=0; n<6; n++)
-		fX[n+4] = 0.0f;	//błąd pomiaru prędkosci kątowej
+	for (uint8_t n=KWATER; n<KKSTAN; n++)
+		fX[n] = 0.0f;	//błąd pomiaru prędkosci kątowej
 
 	arm_mat_init_f32(&mX, KKSTAN, 1, fX);
 	arm_mat_init_f32(&mYa1, KKPOMR, 1, fYa1);
@@ -849,7 +849,7 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 		fX[n] = fTempS1B[n];
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
-	NormalizujKwaternionP(fX, &mP);
+	//NormalizujKwaternionP(fX, &mP);
 
 	//teraz liczę macierz wariancji i kowariancji, zaczynam od  K(n) * H -> mTempSSA	 [Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
 	cBłąd |= arm_mat_mult_f32(&mKm1, &mHm1, &mTempSSA);
@@ -986,7 +986,7 @@ uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 		fX[n] = fTempS1B[n];
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
-	NormalizujKwaternionP(fX, &mP);
+	//NormalizujKwaternionP(fX, &mP);
 
 	//teraz liczę macierz wariancji i kowariancji, zaczynam od  K(n) * H -> mTempSSA	 [Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
 	cBłąd |= arm_mat_mult_f32(&mKm2, &mHm2, &mTempSSA);
@@ -1123,7 +1123,7 @@ uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 		fX[n] = fTempS1B[n];
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
-	NormalizujKwaternionP(fX, &mP);
+	//NormalizujKwaternionP(fX, &mP);
 
 	//teraz liczę macierz wariancji i kowariancji, zaczynam od  K(n) * H -> mTempSSA	 [Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
 	cBłąd |= arm_mat_mult_f32(&mKm3, &mHm3, &mTempSSA);
@@ -1225,7 +1225,7 @@ uint8_t AktulizacjaRóżnicąŻyroFiltraKalmanaKątów10X9Z(float *fPredkościK�
 		fX[n] = fTempS1B[n];
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
-	NormalizujKwaternionP(fX, &mP);
+	//NormalizujKwaternionP(fX, &mP);
 
 	//teraz liczę macierz wariancji i kowariancji, zaczynam od  K(n) * H -> mTempSSA	 [Stan x Pomiar] * [Pomiar x Stan] = [Stan x Stan]
 	cBłąd |= arm_mat_mult_f32(&mKży, &mHży, &mTempSSA);
@@ -1275,7 +1275,7 @@ uint8_t NormalizujKwaternionP(float *q, arm_matrix_instance_f32 *mP)
     	q[n] = q[n] / r;
 
     float fJ[KKSTAN][KKSTAN] = {0};
-    arm_matrix_instance_f32 mJ   = {KKSTAN, KKSTAN, &fJ[0][0]};		//macierz jakobianu normaliyacji
+    arm_matrix_instance_f32 mJ   = {KKSTAN, KKSTAN, &fJ[0][0]};		//macierz jakobianu normalizacji
 
 
    	// Jacobian normalizacji kwaternionu
@@ -1289,12 +1289,8 @@ uint8_t NormalizujKwaternionP(float *q, arm_matrix_instance_f32 *mP)
    	}
 
     // Biasy pozostają bez zmian
-    fJ[4][4] = 1.0f;
-    fJ[5][5] = 1.0f;
-    fJ[6][6] = 1.0f;
-    fJ[7][7] = 1.0f;
-    fJ[8][8] = 1.0f;
-    fJ[9][9] = 1.0f;
+   	for (uint8_t n=KWATER; n<KKSTAN; n++)
+   		fJ[n][n] = 1.0f;
 
     //Obliczam: P = J * P * J^T
     cBłąd |= arm_mat_mult_f32(&mJ, mP, &mTempSSA);
