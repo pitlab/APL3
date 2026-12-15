@@ -39,9 +39,9 @@
 #include <INA219.h>
 #include <INA226.h>
 //#include <KalmanKatow10X9Z.h>
-#include <KalmanKatow7X9Z.h>
 #include <KalmanKalibracjiMagnetometrow12X9Z.h>
 #include <KalibracjaMagMetodaDopasowaniaDoSfery.h>
+#include <KalmanKatow10X9Z.h>
 #include "BenewakeI2C.h"
 #include "Uarty.h"
 
@@ -227,36 +227,20 @@ void PetlaGlowna(void)
 		{
 			if (uDaneCM7.dane.stSym.cFlagi & SYM_WLACZONA)		//czy trwa symulacja
 			{
-				cBłąd = PredykcjaFiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fPrędkośćKątowa, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłąd);
-				cBłąd = AktulizacjaAkcelerometremFiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fAkcelerometr, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłąd);
-				cBłąd = AktulizacjaMagnetometremFiltraKalmanaKątów7X9Z(uDaneCM7.dane.stSym.fMagnetometr, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłąd);
-
-				/*cBłąd = PredykcjaFiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fPrędkośćKątowa, uDaneCM7.dane.stSym.fPrędkośćKątowa, &uDaneCM4.dane);
+				cBłąd = PredykcjaFiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fPrędkośćKątowa, uDaneCM7.dane.stSym.fPrędkośćKątowa, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłąd);
 				cBłąd = AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fAkcelerometr, &uDaneCM4.dane);
+				PrzechwyćBłąd(cBłąd);
+				cBłąd = AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fAkcelerometr, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłąd);
 				cBłąd = AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fMagnetometr, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłąd);
 				cBłąd = AktulizacjaRóżnicąŻyroFiltraKalmanaKątów10X9Z(uDaneCM7.dane.stSym.fPrędkośćKątowa, uDaneCM7.dane.stSym.fPrędkośćKątowa, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłąd);*/
+				PrzechwyćBłąd(cBłąd);
 			}
 			else	//normalna praca
 			{
-				cBłąd = PredykcjaFiltraKalmanaKątów7X9Z(uDaneCM4.dane.fZyroKal1, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłąd);
-				cBłąd = AktulizacjaAkcelerometremFiltraKalmanaKątów7X9Z(uDaneCM4.dane.fAkcel1, &uDaneCM4.dane);
-				PrzechwyćBłąd(cBłąd);
-				if (uDaneCM4.dane.sNowyPomiar & NP_MAG1)
-				{
-					cBłąd = AktulizacjaMagnetometremFiltraKalmanaKątów7X9Z(uDaneCM4.dane.fMagne1, &uDaneCM4.dane);
-					PrzechwyćBłąd(cBłąd);
-					uDaneCM4.dane.sNowyPomiar &= ~(NP_MAG1);	//usuń flagę nowych pomiarów
-				}
-
-				/*cBłąd = PredykcjaFiltraKalmanaKątów10X9Z(uDaneCM4.dane.fZyroKal1, uDaneCM4.dane.fZyroKal2, &uDaneCM4.dane);
+				cBłąd = PredykcjaFiltraKalmanaKątów10X9Z(uDaneCM4.dane.fZyroKal1, uDaneCM4.dane.fZyroKal2, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłąd);
 				cBłąd = AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(uDaneCM4.dane.fAkcel1, &uDaneCM4.dane);
 				PrzechwyćBłąd(cBłąd);
@@ -281,13 +265,12 @@ void PetlaGlowna(void)
 					cBłąd = AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(uDaneCM4.dane.fMagne3, &uDaneCM4.dane);
 					PrzechwyćBłąd(cBłąd);
 					uDaneCM4.dane.sNowyPomiar &= ~(NP_MAG3);	//usuń flagę nowych pomiarów
-				}*/
+				}
 			}
 		}
 		else	//jeżeli filtr nie jest zainicjowany to inicjuj go
 		{
-			//cBłąd = InicjujFiltrKalmanaKątów10X9Z(&uDaneCM4.dane);
-			cBłąd = InicjujFiltrKalmanaKątów7X9Z(&uDaneCM4.dane);
+			cBłąd = InicjujFiltrKalmanaKątów10X9Z(&uDaneCM4.dane);
 			PrzechwyćBłąd(cBłąd);
 		}
 		break;
