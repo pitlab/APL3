@@ -110,7 +110,7 @@ float fWariancjaPomiaruŻyro1, fWariancjaPomiaruŻyro2, fWariancjaProcesuŻyro;
 stKatyRozszerz_t stKatyRozszerzone = {0};
 float fOmega[3];	//rzeczywista prędkość kątowa żyrsoskopów
 float fNormaOmega;	//długość wektorów prędkości kątowej
-
+float32_t fKwaternionNieZnormalizowany[KWATER];	//kwaternion kąta orientacji przed normalizacją
 
 ////////////////////////////////////////////////////////////////////////////////
 // Funkcja inicjuje rozszerzony filtr Kalmana dla kwaternionu kątów orientacji i błędów żyroskopów
@@ -144,8 +144,10 @@ uint8_t InicjujFiltrKalmanaKątów10X9Z(stWymianyCM4_t *dane)
 	memset(fP, 0, sizeof(float) * KKSTAN * KKSTAN);
 	for (uint8_t n=0; n<KWATER; n++)
 		fP[n][n] = WARIANCJA_PROCESU_ZYRO;
-	for (uint8_t n=KWATER; n<KKSTAN; n++)
+	for (uint8_t n=KWATER; n<KWATER+KKPOMR; n++)
 		fP[n][n] = WARIANCJA_POMIARU_ZYRO1;
+	for (uint8_t n=KWATER+KKPOMR; n<KKSTAN; n++)
+		fP[n][n] = WARIANCJA_POMIARU_ZYRO2;
 	arm_mat_init_f32(&mP, KKSTAN, KKSTAN, &fP[0][0]);
 
 	//inicjalizacja macierzy wariancji procesu
@@ -154,7 +156,7 @@ uint8_t InicjujFiltrKalmanaKątów10X9Z(stWymianyCM4_t *dane)
 
 	memset(fRży, 0, sizeof(float) * KKPOMR * KKPOMR);
 	for (uint8_t n=0; n<KKPOMR; n++)
-		fRży[n][n] = WARIANCJA_POMIARU_ZYRO1;
+		fRży[n][n] = WARIANCJA_POMIARU_ZYRO1 + WARIANCJA_POMIARU_ZYRO2;
 	arm_mat_init_f32(&mRży, KKPOMR, KKPOMR, &fRży[0][0]);
 
 	//inicjalizacja macierzy wariancji pomiaru akcelerometrem
@@ -315,14 +317,14 @@ uint8_t PredykcjaFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fP
 	}
 
 	//jeżeli biasy są uszkodzone to je napraw
-		for (uint8_t n=KWATER; n<KKSTAN; n++)
+	for (uint8_t n=KWATER; n<KKSTAN; n++)
+	{
+		if (isnan(fX[n]))
 		{
-			if (isnan(fX[n]))
-			{
-				fX[n] = 0.0f;
-				cBłąd = BLAD_KOREKCJA_NAN;
-			}
+			fX[n] = 0.0f;
+			cBłąd = BLAD_KOREKCJA_NAN;
 		}
+	}
 
 	//jeżeli macierz P jest NaN to ją inicjuj
 	if (isnan(fP[0][0]))
@@ -378,7 +380,16 @@ uint8_t PredykcjaFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fP
 	fTempS1A[1] = fX[1] + fDeltaCzasu * 0.5f * ( fX[0] * fOmega[0] + fX[2] * fOmega[2] - fX[3] * fOmega[1]);	//kwaternion x: qx = q0 * omega_x + qy * omega_z - qz * omega_y
 	fTempS1A[2] = fX[2] + fDeltaCzasu * 0.5f * ( fX[0] * fOmega[1] + fX[3] * fOmega[0] - fX[1] * fOmega[2]);	//kwaternion y: qy = q0 * omega_y + qz * omega_x + qx * omega_z
 	fTempS1A[3] = fX[3] + fDeltaCzasu * 0.5f * ( fX[0] * fOmega[2] + fX[1] * fOmega[1] - fX[2] * fOmega[0]);	//kwaternion z: qz = q0 * omega_z + qx * omega_y + qy * omega_x
-	NormalizujWektor(fTempS1A, fTempS1B, KWATER);
+
+	//zachowaj nieznormalizowany kwaternion
+	for (uint8_t n=0; n<KWATER; n++)
+		fKwaternionNieZnormalizowany[n] = fTempS1A[n];
+
+	//zachowaj nieznormalizowany kwaternion
+	for (uint8_t n=0; n<KWATER; n++)
+		fKwaternionNieZnormalizowany[n] = fTempS1B[n];
+
+	cBłąd |= NormalizujWektor(fTempS1A, fTempS1B, KWATER);
 
 	//przepisz znormalizowany kwaternion ponownie do wektora stanu X
 	for (uint8_t n=0; n<KWATER; n++)
@@ -394,7 +405,7 @@ uint8_t PredykcjaFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fP
 
 	//przygotuj prędkość kątową z usunietym biasem
 	for (uint8_t n=0; n<3; n++)
-		dane->stBSP.fZyro[n] = dane->fZyroKal1[n] - fX[n+4];
+		dane->stBSP.fZyro[n] = (dane->fZyroKal1[n] - fX[n+4] + dane->fZyroKal2[n] - fX[n+7]) / 2;
 
 	//2 Oblicz predykcję kowariancji (niepewności) nowej wartości:  P(n+1) = F * P(n) * F^T + Q
 	//Obliczenie szumu procesu Q składajacego się z szumu kwaterniony na który wpływa żyroskop i szumu błędu żyroskopów
@@ -447,7 +458,7 @@ uint8_t PredykcjaFiltraKalmanaKątów10X9Z(float *fPredkościKątowe1, float *fP
 	cBłąd |= arm_mat_add_f32(&mQ, &mTempSSC, &mP);
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
-	NormalizujKwaternionP(fX, &mP);
+	NormalizujKwaternionP(fKwaternionNieZnormalizowany, &mP);
 	return cBłąd;
 }
 
@@ -548,8 +559,12 @@ uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 	//dodanie poprzedniej estymaty: Estymata_x(n-1) + K(n)*(z(n)-H*X(n-1))	[Stan] + [Stan] = [Stan]
 	cBłąd |= arm_mat_add_f32(&mX, &mTempS1A, &mTempS1B);
 
+	//zachowaj nieznormalizowany kwaternion
+	for (uint8_t n=0; n<KWATER; n++)
+		fKwaternionNieZnormalizowany[n] = fTempS1B[n];
+
 	//normalizacja kwaternionu
-	NormalizujWektor(fTempS1B, fTempS1A, KWATER);
+	cBłąd |= NormalizujWektor(fTempS1B, fTempS1A, KWATER);
 
 	//przepisanie estymaty kwaternionu do wektora stanu
 	for (uint8_t n=0; n<KWATER; n++)
@@ -587,7 +602,7 @@ uint8_t AktulizacjaAkcelerometrem1FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 	cBłąd |= arm_mat_add_f32(&mTempSSB, &mTempSSA, &mP);
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
-	NormalizujKwaternionP(fX, &mP);
+	NormalizujKwaternionP(fKwaternionNieZnormalizowany, &mP);
 	return cBłąd;
 }
 
@@ -688,8 +703,12 @@ uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 	//dodanie poprzedniej estymaty: Estymata_x(n-1) + K(n)*(z(n)-H*X(n-1))	[Stan] + [Stan] = [Stan]
 	cBłąd |= arm_mat_add_f32(&mX, &mTempS1A, &mTempS1B);
 
+	//zachowaj nieznormalizowany kwaternion
+	for (uint8_t n=0; n<KWATER; n++)
+		fKwaternionNieZnormalizowany[n] = fTempS1B[n];
+
 	//normalizacja kwaternionu
-	NormalizujWektor(fTempS1B, fTempS1A, KWATER);
+	cBłąd |= NormalizujWektor(fTempS1B, fTempS1A, KWATER);
 
 	//przepisanie estymaty kwaternionu do wektora stanu
 	for (uint8_t n=0; n<KWATER; n++)
@@ -727,7 +746,7 @@ uint8_t AktulizacjaAkcelerometrem2FiltraKalmanaKątów10X9Z(float *fAkcel, stWym
 	cBłąd |= arm_mat_add_f32(&mTempSSB, &mTempSSA, &mP);
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
-	NormalizujKwaternionP(fX, &mP);
+	NormalizujKwaternionP(fKwaternionNieZnormalizowany, &mP);
 	return cBłąd;
 }
 
@@ -827,8 +846,12 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	//dodanie poprzedniej estymaty: Estymata_x(n-1) + K(n)*(z(n)-H*X(n-1))	[Stan] + [Stan] = [Stan]
 	cBłąd |= arm_mat_add_f32(&mX, &mTempS1A, &mTempS1B);
 
+	//zachowaj nieznormalizowany kwaternion
+	for (uint8_t n=0; n<KWATER; n++)
+		fKwaternionNieZnormalizowany[n] = fTempS1B[n];
+
 	//normalizacja kwaternionu
-	NormalizujWektor(fTempS1B, fTempS1A, KWATER);
+	cBłąd |= NormalizujWektor(fTempS1B, fTempS1A, KWATER);
 
 	//przepisanie estymaty kwaternionu do wektora stanu
 	for (uint8_t n=0; n<KWATER; n++)
@@ -866,10 +889,9 @@ uint8_t AktulizacjaMagnetometrem1FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	cBłąd |= arm_mat_add_f32(&mTempSSB, &mTempSSA, &mP);
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
-	NormalizujKwaternionP(fX, &mP);
+	NormalizujKwaternionP(fKwaternionNieZnormalizowany, &mP);
 	return cBłąd;
 }
-
 
 
 
@@ -967,8 +989,12 @@ uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	//dodanie poprzedniej estymaty: Estymata_x(n-1) + K(n)*(z(n)-H*X(n-1))	[Stan] + [Stan] = [Stan]
 	cBłąd |= arm_mat_add_f32(&mX, &mTempS1A, &mTempS1B);
 
+	//zachowaj nieznormalizowany kwaternion
+	for (uint8_t n=0; n<KWATER; n++)
+		fKwaternionNieZnormalizowany[n] = fTempS1B[n];
+
 	//normalizacja kwaternionu
-	NormalizujWektor(fTempS1B, fTempS1A, KWATER);
+	cBłąd |= NormalizujWektor(fTempS1B, fTempS1A, KWATER);
 
 	//przepisanie estymaty kwaternionu do wektora stanu
 	for (uint8_t n=0; n<KWATER; n++)
@@ -1006,7 +1032,7 @@ uint8_t AktulizacjaMagnetometrem2FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	cBłąd |= arm_mat_add_f32(&mTempSSB, &mTempSSA, &mP);
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
-	NormalizujKwaternionP(fX, &mP);
+	NormalizujKwaternionP(fKwaternionNieZnormalizowany, &mP);
 	return cBłąd;
 }
 
@@ -1106,8 +1132,12 @@ uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	//dodanie poprzedniej estymaty: Estymata_x(n-1) + K(n)*(z(n)-H*X(n-1))	[Stan] + [Stan] = [Stan]
 	cBłąd |= arm_mat_add_f32(&mX, &mTempS1A, &mTempS1B);
 
+	//zachowaj nieznormalizowany kwaternion
+	for (uint8_t n=0; n<KWATER; n++)
+		fKwaternionNieZnormalizowany[n] = fTempS1B[n];
+
 	//normalizacja kwaternionu
-	NormalizujWektor(fTempS1B, fTempS1A, KWATER);
+	cBłąd |= NormalizujWektor(fTempS1B, fTempS1A, KWATER);
 
 	//przepisanie estymaty kwaternionu do wektora stanu
 	for (uint8_t n=0; n<KWATER; n++)
@@ -1145,9 +1175,10 @@ uint8_t AktulizacjaMagnetometrem3FiltraKalmanaKątów10X9Z(float *fMagne, stWymi
 	cBłąd |= arm_mat_add_f32(&mTempSSB, &mTempSSA, &mP);
 
 	//uwzględnij znormalizowany kwaternion w macierzy P: wyznacz jakobian normalizacji i przelicz P = J * P * J^T
-	NormalizujKwaternionP(fX, &mP);
+	NormalizujKwaternionP(fKwaternionNieZnormalizowany, &mP);
 	return cBłąd;
 }
+
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1167,7 +1198,7 @@ uint8_t AktulizacjaRóżnicąŻyroFiltraKalmanaKątów10X9Z(float *fPredkościK�
 
 	//macierz obserwacji biasu żyroskopów  [Pomiar x Stan]
 	fHży[0][4] = fHży[1][5] = fHży[2][6] =  1.0f;
-	fHży[0][7] = fHży[1][7] = fHży[2][9] = -1.0f;
+	fHży[0][7] = fHży[1][8] = fHży[2][9] = -1.0f;
 
 	//liczę współczynnik wzmocnienia Kalmana: mKży,
 	//najpierw transponowane H -> mTempSPA	 [Pomiar x Stan] -> [Stan x Pomiar]
@@ -1189,7 +1220,7 @@ uint8_t AktulizacjaRóżnicąŻyroFiltraKalmanaKątów10X9Z(float *fPredkościK�
 	cBłąd |= arm_mat_mult_f32(&mPH, &mTempPPA, &mKży);
 
 	//dla odpowiednio dużych prędkosci kątowych nie licz biasu aby błędy nie przesiąkały do niego
-	if (fNormaOmega > fNormaOmega)
+	if (fNormaOmega > MAX_OMEGA)
 	{
 		for (uint8_t i = 4; i < KKSTAN; i++)
 		{
@@ -1207,8 +1238,12 @@ uint8_t AktulizacjaRóżnicąŻyroFiltraKalmanaKątów10X9Z(float *fPredkościK�
 	//dodanie poprzedniej estymaty: Estymata_x(n-1) + K(n)*(z(n)-H*X(n-1))	[Stan] + [Stan] = [Stan]
 	cBłąd |= arm_mat_add_f32(&mX, &mTempS1A, &mTempS1B);
 
+	//zachowaj nieznormalizowany kwaternion
+	for (uint8_t n=0; n<KWATER; n++)
+		fKwaternionNieZnormalizowany[n] = fTempS1B[n];
+
 	//normalizacja kwaternionu
-	NormalizujWektor(fTempS1B, fTempS1A, KWATER);
+	cBłąd |= NormalizujWektor(fTempS1B, fTempS1A, KWATER);
 
 	//przepisanie estymaty kwaternionu do wektora stanu
 	for (uint8_t n=0; n<KWATER; n++)
@@ -1265,14 +1300,13 @@ uint8_t NormalizujKwaternionP(float *q, arm_matrix_instance_f32 *mP)
 
     float r = sqrtf(q[0]*q[0] + q[1]*q[1] + q[2]*q[2] + q[3]*q[3]);
     if (r < 1e-12f)
-        return cBłąd;
+        return BLAD_ZLE_DANE;
 
     for (uint8_t n=0; n<KWATER; n++)
     	q[n] = q[n] / r;
 
     float fJ[KKSTAN][KKSTAN] = {0};
-    arm_matrix_instance_f32 mJ   = {KKSTAN, KKSTAN, &fJ[0][0]};		//macierz jakobianu normaliyacji
-
+    arm_matrix_instance_f32 mJ   = {KKSTAN, KKSTAN, &fJ[0][0]};		//macierz jakobianu normalizacji
 
    	// Jacobian normalizacji kwaternionu
    	for (uint8_t i=0; i<KWATER; i++)

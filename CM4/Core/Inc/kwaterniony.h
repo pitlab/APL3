@@ -35,6 +35,6 @@ void KwaternionNaKąty(float *fQ, float *fKaty);
 void KwaternionNaKąty2(float *fQ, float *fKaty);
 void KwaternionNaKąty3(float *fQ, float *fKaty, stKatyRozszerz_t *stKatyRozszerz);
 void KatyNaKwaternion(float *fKaty, float *q);
-void NormalizujWektor(float * fWe, float *fWy, uint8_t chRozmiar);
+uint8_t NormalizujWektor(float * fWe, float *fWy, uint8_t chRozmiar);
 
 #endif /* INC_KWATERNIONY_H_ */

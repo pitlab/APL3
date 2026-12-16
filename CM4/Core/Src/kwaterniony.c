@@ -560,16 +560,27 @@ void KatyNaKwaternion(float *fKaty, float *fQ)
 // [we] *fWe - wskaźnik na wektor wejściowy
 // [wy] *fWy - wskaźnik na wektor znormalizowany
 // [we] chRozmiar - rozmiar wektora
-// Zwraca: nic
+// Zwraca: kod błędu
 // Czas trwania: 2,06us @200MHz dla 3 elementów
 ////////////////////////////////////////////////////////////////////////////////
-void NormalizujWektor(float * fWe, float *fWy, uint8_t chRozmiar)
+uint8_t NormalizujWektor(float * fWe, float *fWy, uint8_t chRozmiar)
 {
 	float fNorm = 0.0f;
+	uint8_t cBłąd = BLAD_OK;
 
 	for (uint8_t n=0; n<chRozmiar; n++)
+	{
+		if (isnan(*(fWe + n)))
+		{
+			*(fWe + n) = 0.0f;
+			cBłąd = BLAD_KOREKCJA_NAN;
+		}
 		fNorm += *(fWe + n) * *(fWe + n);
+	}
+
 	fNorm = sqrtf(fNorm);
+	if (!isfinite(fNorm) || fNorm < 1e-24f)
+		 return BLAD_ZLE_DANE;
 
 	for (uint8_t n=0; n<chRozmiar; n++)
 	{
@@ -578,6 +589,7 @@ void NormalizujWektor(float * fWe, float *fWy, uint8_t chRozmiar)
 		else
 			*(fWy + n) = 0.0f;
 	}
+	return cBłąd;
 }
 
 
