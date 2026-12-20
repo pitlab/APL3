@@ -21,7 +21,7 @@
 extern SPI_HandleTypeDef hspi2;
 extern volatile unia_wymianyCM4_t uDaneCM4;
 static uint8_t chBufBMP585[4];
-static uint16_t sLicznikUsrednianiaP0 = 0;			//licznik uśredniania ciśnienia zerowego do obliczeń wysokości
+static uint16_t sLicznikUśrednianiaP0 = 0;			//licznik uśredniania ciśnienia zerowego do obliczeń wysokości
 static float fWysokośćUśredniona;		//średnia z ostatnich pomiarów wysokości potrzebna do liczenia wariometru
 static uint32_t nCzasOstatniejKonwersjiBMP585;
 static float fP0_BMP585 = 0.0f;	//ciśnienie P0 do obliczeń wysokości [Pa]
@@ -86,7 +86,7 @@ uint8_t InicjujBMP585(void)
 
 	HAL_Delay(4);		//Re-configuration time 4ms
 
-	sLicznikUsrednianiaP0 = LICZBA_PROBEK_USREDNIANIA;	//rozpocznij filtrowanie P0
+	sLicznikUśrednianiaP0 = LICZBA_PROBEK_USREDNIANIA;	//rozpocznij filtrowanie P0
 	return BLAD_OK;
 }
 
@@ -104,12 +104,19 @@ uint8_t ObslugaBMP585(void)
 	int32_t nWartosc[2];
 	uint32_t nCzas, nDeltaCzasu;
 
+	if (uDaneCM4.dane.nBrakCzujnika & INIT_BMP585)
+		return BLAD_BRAK_CZUJNIKA;
+
 	//Ponieważ zegar SPI = 40MHz a układy mogą pracować z prędkością max 10MHz, przy każdym dostępie przestaw dzielnik zegara na 4
 	hspi2.Instance->CFG1 &= ~SPI_BAUDRATEPRESCALER_256;		//maska preskalera
 	hspi2.Instance->CFG1 |= SPI_BAUDRATEPRESCALER_4;
 
 	if ((uDaneCM4.dane.nZainicjowano & INIT_BMP585) != INIT_BMP585)	//jeżeli czujnik nie jest zainicjowany
 	{
+		sLicznikUśrednianiaP0++;	//na tym etapie zmienna zlicza próby inicjalizacji
+		if (sLicznikUśrednianiaP0 > MAX_PROB_INICJALIZACJI)
+			uDaneCM4.dane.nBrakCzujnika |= INIT_BMP585;
+
 		cBłąd = InicjujBMP585();
 		if (cBłąd)
 			return cBłąd;
@@ -137,11 +144,11 @@ uint8_t ObslugaBMP585(void)
 		fWysokośćUśredniona = ((PODSTAWA_FILTRA_IIR_WARIOMETRU_BMP585 - 1) * fWysokośćUśredniona + uDaneCM4.dane.fWysokoMSL[2]) / PODSTAWA_FILTRA_IIR_WARIOMETRU_BMP585;
 
 		//przygotuj P0
-		if (sLicznikUsrednianiaP0)	//czy przygotowanie ciśnienia P0 jeszcze trwa
+		if (sLicznikUśrednianiaP0)	//czy przygotowanie ciśnienia P0 jeszcze trwa
 		{
 			fP0_BMP585 = ((PODSTAWA_FILTRA_IIR_P0 - 1) * fP0_BMP585 + uDaneCM4.dane.fCisnieBzw[2]) / PODSTAWA_FILTRA_IIR_P0;
-			sLicznikUsrednianiaP0--;
-			if (sLicznikUsrednianiaP0 == 0)
+			sLicznikUśrednianiaP0--;
+			if (sLicznikUśrednianiaP0 == 0)
 			{
 				uDaneCM4.dane.nZainicjowano |= INIT_P0_BMP855;
 			}
