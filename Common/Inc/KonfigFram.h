@@ -243,36 +243,45 @@
 #define	FAS_CISN_02	    			FA_SYS_VAR+19   //4D ciśnienie zerowe czujnika bezwzględnego 2
 
 
-//alternatywna kalibracja magnetometrów
-//współczynniki kalibracji magnetometru 1 na module inercyjnym metodą dopasowania do sfery
-#define	FAH_MAG1_SFERA        		0x1000
-#define	FAH_MAG1_SFERA_SKLADNIK_X  	FAH_MAG1_SFERA+0 	//4F przesunięcie magnetometru w osi X
-#define	FAH_MAG1_SFERA_SKLADNIK_Y  	FAH_MAG1_SFERA+4 	//4F przesunięcie magnetometru w osi Y
-#define	FAH_MAG1_SFERA_SKLADNIK_Z  	FAH_MAG1_SFERA+8 	//4F przesunięcie magnetometru w osi Z
-#define	FAH_MAG1_SFERA_MNOZNIK_X  	FAH_MAG1_SFERA+12 	//4F mnożnik w osi X
-#define	FAH_MAG1_SFERA_MNOZNIK_Y  	FAH_MAG1_SFERA+16 	//4F mnożnik w osi Y
-#define	FAH_MAG1_SFERA_MNOZNIK_Z  	FAH_MAG1_SFERA+20 	//4F mnożnik w osi Z
+//kalibracja magnetometrów metodą dopasowania do elipsoidy - macierz korekcyjna [3x3]
+//współczynniki macierz korekcyjnej magnetometru 1 na module inercyjnym
+#define	FAH_MAG1_ELIPSOIDA   		0x1000
+#define	FAH_MAG1_ELIPSOIDA00		FAH_MAG1_ELIPSOIDA+0 	//4F element 00 macierzy korekcyjnej
+#define	FAH_MAG1_ELIPSOIDA01	  	FAH_MAG1_ELIPSOIDA+4 	//4F element 01 macierzy korekcyjnej
+#define	FAH_MAG1_ELIPSOIDA02	  	FAH_MAG1_ELIPSOIDA+8 	//4F element 02 macierzy korekcyjnej
+#define	FAH_MAG1_ELIPSOIDA10  		FAH_MAG1_ELIPSOIDA+12 	//4F element 10 macierzy korekcyjnej
+#define	FAH_MAG1_ELIPSOIDA11  		FAH_MAG1_ELIPSOIDA+16 	//4F element 11 macierzy korekcyjnej
+#define	FAH_MAG1_ELIPSOIDA12	  	FAH_MAG1_ELIPSOIDA+20 	//4F element 12 macierzy korekcyjnej
+#define	FAH_MAG1_ELIPSOIDA20  		FAH_MAG1_ELIPSOIDA+24 	//4F element 20 macierzy korekcyjnej
+#define	FAH_MAG1_ELIPSOIDA21  		FAH_MAG1_ELIPSOIDA+28 	//4F element 21 macierzy korekcyjnej
+#define	FAH_MAG1_ELIPSOIDA22	  	FAH_MAG1_ELIPSOIDA+32 	//4F element 22 macierzy korekcyjnej
 
-//współczynniki kalibracji magnetometru 2 na module inercyjnym metodą dopasowania do sfery
-#define	FAH_MAG2_SFERA     			0x1018
-#define	FAH_MAG2_SFERA_SKLADNIK_X  	FAH_MAG2_SFERA+0 	//4F przesunięcie magnetometru w osi X
-#define	FAH_MAG2_SFERA_SKLADNIK_Y  	FAH_MAG2_SFERA+4 	//4F przesunięcie magnetometru w osi Y
-#define	FAH_MAG2_SFERA_SKLADNIK_Z  	FAH_MAG2_SFERA+8 	//4F przesunięcie magnetometru w osi Z
-#define	FAH_MAG2_SFERA_MNOZNIK_X  	FAH_MAG2_SFERA+12 	//4F mnożnik w osi X
-#define	FAH_MAG2_SFERA_MNOZNIK_Y  	FAH_MAG2_SFERA+16 	//4F mnożnik w osi Y
-#define	FAH_MAG2_SFERA_MNOZNIK_Z  	FAH_MAG2_SFERA+20 	//4F mnożnik w osi Z
+//współczynniki macierz korekcyjnej magnetometru 2 na module inercyjnym
+#define	FAH_MAG2_ELIPSOIDA     		0x1024
+#define	FAH_MAG2_ELIPSOIDA00		FAH_MAG2_ELIPSOIDA+0 	//4F element 00 macierzy korekcyjnej
+#define	FAH_MAG2_ELIPSOIDA01	  	FAH_MAG2_ELIPSOIDA+4 	//4F element 01 macierzy korekcyjnej
+#define	FAH_MAG2_ELIPSOIDA02	  	FAH_MAG2_ELIPSOIDA+8 	//4F element 02 macierzy korekcyjnej
+#define	FAH_MAG2_ELIPSOIDA10  		FAH_MAG2_ELIPSOIDA+12 	//4F element 10 macierzy korekcyjnej
+#define	FAH_MAG2_ELIPSOIDA11  		FAH_MAG2_ELIPSOIDA+16 	//4F element 11 macierzy korekcyjnej
+#define	FAH_MAG2_ELIPSOIDA12	  	FAH_MAG2_ELIPSOIDA+20 	//4F element 12 macierzy korekcyjnej
+#define	FAH_MAG2_ELIPSOIDA20  		FAH_MAG2_ELIPSOIDA+24 	//4F element 20 macierzy korekcyjnej
+#define	FAH_MAG2_ELIPSOIDA21  		FAH_MAG2_ELIPSOIDA+28 	//4F element 21 macierzy korekcyjnej
+#define	FAH_MAG2_ELIPSOIDA22	  	FAH_MAG2_ELIPSOIDA+32 	//4F element 22 macierzy korekcyjnej
 
-//współczynniki kalibracji magnetometru 3 na module GNSS metodą dopasowania do sfery
-#define	FAH_MAG3_SFERA        		0x1030
-#define	FAH_MAG3_SFERA_SKLADNIK_X  	FAH_MAG3_SFERA+0 	//4F przesunięcie magnetometru w osi X
-#define	FAH_MAG3_SFERA_SKLADNIK_Y  	FAH_MAG3_SFERA+4 	//4F przesunięcie magnetometru w osi Y
-#define	FAH_MAG3_SFERA_SKLADNIK_Z  	FAH_MAG3_SFERA+8 	//4F przesunięcie magnetometru w osi Z
-#define	FAH_MAG3_SFERA_MNOZNIK_X  	FAH_MAG3_SFERA+12 	//4F mnożnik w osi X
-#define	FAH_MAG3_SFERA_MNOZNIK_Y  	FAH_MAG3_SFERA+16 	//4F mnożnik w osi Y
-#define	FAH_MAG3_SFERA_MNOZNIK_Z  	FAH_MAG3_SFERA+20 	//4F mnożnik w osi Z
+//współczynniki macierz korekcyjnej magnetometru 2 na module GNSS
+#define	FAH_MAG3_ELIPSOIDA        	0x1048
+#define	FAH_MAG3_ELIPSOIDA00		FAH_MAG3_ELIPSOIDA+0 	//4F element 00 macierzy korekcyjnej
+#define	FAH_MAG3_ELIPSOIDA01	  	FAH_MAG3_ELIPSOIDA+4 	//4F element 01 macierzy korekcyjnej
+#define	FAH_MAG3_ELIPSOIDA02	  	FAH_MAG3_ELIPSOIDA+8 	//4F element 02 macierzy korekcyjnej
+#define	FAH_MAG3_ELIPSOIDA10  		FAH_MAG3_ELIPSOIDA+12 	//4F element 10 macierzy korekcyjnej
+#define	FAH_MAG3_ELIPSOIDA11  		FAH_MAG3_ELIPSOIDA+16 	//4F element 11 macierzy korekcyjnej
+#define	FAH_MAG3_ELIPSOIDA12	  	FAH_MAG3_ELIPSOIDA+20 	//4F element 12 macierzy korekcyjnej
+#define	FAH_MAG3_ELIPSOIDA20  		FAH_MAG3_ELIPSOIDA+24 	//4F element 20 macierzy korekcyjnej
+#define	FAH_MAG3_ELIPSOIDA21  		FAH_MAG3_ELIPSOIDA+28 	//4F element 21 macierzy korekcyjnej
+#define	FAH_MAG3_ELIPSOIDA22	  	FAH_MAG3_ELIPSOIDA+32 	//4F element 22 macierzy korekcyjnej
 
 
-#define	FAH_        		0x1048
+#define	FAH_        		0x106C
 
 
 //Waypointy. Każdy zajmuje 12 bajtów. Do końca pamięci jest miejsca na 2048 waypointów

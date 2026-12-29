@@ -4951,23 +4951,36 @@ void PokazKalibracjęMagMNKDopasowaniaDoSfery(void)
 	{
 		BelkaTytulu("Kal.mag.MNK dopasow.sfery");
 		setColor(SZARY80);
-		for (uint8_t n=0; n<2; n++)
+		for (uint8_t n=0; n<3; n++)
 		{
 			sprintf(cNapis, "Post%cp kalibracji mag %d:", ę, n + 1);
 			RysujNapis(cNapis, 0, 30 + n * 20);
 		}
 
-		//nie pozwól przejsć dalej, dopóki nie dostanie potwierdzenia wykonania inicjalizacji
+		for (uint8_t n=0; n<3; n++)
+		{
+			sprintf(cNapis, "Przesuni%ccie zera %c:", ę, 'X'+n);
+			RysujNapis(cNapis, 1, 110 + n * 20);
+		}
+		sprintf(cNapis, "Nat%c%cenie pola magn: ", ę, ż);
+		RysujNapis(cNapis, 1, 170);
+
+		//nie pozwól procesowi przejść dalej, dopóki nie dostanie potwierdzenia wykonania inicjalizacji
 		uDaneCM7.dane.cWykonajPolecenie = POL7_INICJUJ_KAL_MNK;
 		uDaneCM7.dane.sAdres++;	//zmiana adresu powoduje ponowne uruchomienie polecenie po stronie CM4
 		if (uDaneCM4.dane.cPotwierdzenieWykonania == POL7_INICJUJ_KAL_MNK)
+		{
 			cRysujRaz = 0;
+			uDaneCM7.dane.cWykonajPolecenie = POL7_KAL_MAGN_MNK;	//wykonaj pierwszy cykl
+		}
 		else
 			return;
 	}
 
 	//wysyłaj odnawiane polecenie kalibracji tylko do czasu zebrania zdefiniowanej liczby danych
-	if ((uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY) || (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY))
+	if (((uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1] > 0) && (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)) ||
+		((uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2] > 0) && (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)) ||
+		((uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3] > 0) && (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)))
 	{
 		uDaneCM7.dane.cWykonajPolecenie = POL7_KAL_MAGN_MNK;
 		uDaneCM7.dane.sAdres++;	//zmiana adresu powoduje ponowne uruchomienie polecenie po stronie CM4
@@ -4983,11 +4996,11 @@ void PokazKalibracjęMagMNKDopasowaniaDoSfery(void)
 			setColor(ZIELONY);
 			for (uint8_t n=0; n<3; n++)
 			{
-				sprintf(cNapis, "Przesuni%ccie mag1.%c: %.4f ", ę, 'X'+n, uDaneCM4.dane.uRozne.f32[n]);
-				RysujNapis(cNapis, 1, 90 + n * 20);
+				sprintf(cNapis, "%.4f ", uDaneCM4.dane.uRozne.f32[n]);
+				RysujNapis(cNapis, 190, 110 + n * 20);
 			}
-			sprintf(cNapis, "Nat%c%c pola mag1: %.3f ", ę, ż, uDaneCM4.dane.uRozne.f32[3]);
-			RysujNapis(cNapis, 1, 150);
+			sprintf(cNapis, "%.3f ", uDaneCM4.dane.uRozne.f32[3]);
+			RysujNapis(cNapis, 190, 170);
 		}
 	}
 
@@ -5001,11 +5014,29 @@ void PokazKalibracjęMagMNKDopasowaniaDoSfery(void)
 			setColor(ZIELONY);
 			for (uint8_t n=0; n<3; n++)
 			{
-				sprintf(cNapis, "Przesuni%ccie mag2.%c: %.4f ", ę, 'X'+n, uDaneCM4.dane.uRozne.f32[n+4]);
-				RysujNapis(cNapis, 1, 170 + n * 20);
+				sprintf(cNapis, "%.4f ", uDaneCM4.dane.uRozne.f32[n+4]);
+				RysujNapis(cNapis, 280, 110 + n * 20);
 			}
-			sprintf(cNapis, "Nat%c%c pola mag2: %.3f ", ę, ż, uDaneCM4.dane.uRozne.f32[7]);
-			RysujNapis(cNapis, 1, 230);
+			sprintf(cNapis, "%.3f ", uDaneCM4.dane.uRozne.f32[7]);
+			RysujNapis(cNapis, 280, 170);
+		}
+	}
+
+	if  (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3] <= LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
+	{
+		setColor(ZOLTY);
+		sprintf(cNapis, "%d/%d ", uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3], LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY);
+		RysujNapis(cNapis, 26*FONT_SL, 70);
+		if (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3] == LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
+		{
+			setColor(ZIELONY);
+			for (uint8_t n=0; n<3; n++)
+			{
+				sprintf(cNapis, "%.4f ", uDaneCM4.dane.uRozne.f32[n+8]);
+				RysujNapis(cNapis, 370, 110 + n * 20);
+			}
+			sprintf(cNapis, "%.3f ", uDaneCM4.dane.uRozne.f32[11]);
+			RysujNapis(cNapis, 370, 170);
 		}
 	}
 }

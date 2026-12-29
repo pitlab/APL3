@@ -606,7 +606,7 @@ uint8_t WykonajPolecenieCM7(void)
 			}
 			break;
 
-		case POL7_INICJUJ_KAL_MNK:	InicjujKalibracjeMagSfera();	break;
+		case POL7_INICJUJ_KAL_MNK:	InicjujKalibracjeMagSfera(&uDaneCM4.dane);	break;
 		case POL7_KAL_MAGN_MNK:		cBłąd = ZbierajDaneMagDoKalibracji(&uDaneCM4.dane); break; //uruchom kalibrację magnetometrów metodą najmniejszych kwadratów
 
 		case POL7_POBIERZ_KAL_MAGN12:
@@ -890,7 +890,8 @@ uint8_t ObslugaCzujnikowI2C(uint16_t *sCzujniki)
 			if ((uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_ZERO_MAGN1) || (uDaneCM7.dane.cWykonajPolecenie == POL7_ZERUJ_EKSTREMA))
 				uDaneCM4.dane.fMagne1[n] = (float)sZeZnakiem * CZULOSC_IIS2MDC;			//dane surowe podczas kalibracji magnetometru
 			else
-				uDaneCM4.dane.fMagne1[n] = ((float)sZeZnakiem * CZULOSC_IIS2MDC - fPrzesMagn1[n]) * fSkaloMagn1[n];	//dane skalibrowane
+				uDaneCM4.dane.fMagne1[n] = (((float)sZeZnakiem * CZULOSC_IIS2MDC) - fPrzesMagn1[n]) * fSkaloMagn1[n];	//dane skalibrowane
+			uDaneCM4.dane.fMagne3[n] = (float)sZeZnakiem * CZULOSC_IIS2MDC;	//testowo 3 = 1 bez kalibracji
 		}
 
 		if ((uDaneCM4.dane.fMagne1[0] > 20.0f) || (uDaneCM4.dane.fMagne1[0] < -20.0f))
@@ -912,16 +913,18 @@ uint8_t ObslugaCzujnikowI2C(uint16_t *sCzujniki)
 			//dla zmiany przemagnesowania czyli świeżych pomiarów H+ i H- policz nateżenie pola ziemi bezpośrednio odejmując je od siebie
 			if (cRodzajPomiaruMMC != cPoprzedniRodzajPomiaru)
 			{
-				float fBiezacePoleCzujnika;
+				//float fBiezacePoleCzujnika;
 
 				fZeZnakiem = (float)(sPomiarMMCH[n] - sPomiarMMCL[n]) / 2;
 				if (cRodzajPomiaruMMC < SPMMC3416_REFIL_RESET)
-					fBiezacePoleCzujnika = fZeZnakiem - sPomiarMMCH[n];	//licz pole namagnesowania czujnika
+					//fBiezacePoleCzujnika = fZeZnakiem - sPomiarMMCH[n];	//licz pole namagnesowania czujnika
+					fPoleCzujnkaMMC[n] = fZeZnakiem - sPomiarMMCH[n];	//licz pole namagnesowania czujnika
 				else
-					fBiezacePoleCzujnika = -fZeZnakiem - sPomiarMMCL[n];
-				fPoleCzujnkaMMC[n] = (7 * fPoleCzujnkaMMC[n] + fBiezacePoleCzujnika) / 8;	//filtruj obliczenia pola magnesowania czujnika
+					//fBiezacePoleCzujnika = -fZeZnakiem - sPomiarMMCL[n];
+					fPoleCzujnkaMMC[n] = -fZeZnakiem - sPomiarMMCL[n];
+				//fPoleCzujnkaMMC[n] = (7 * fPoleCzujnkaMMC[n] + fBiezacePoleCzujnika) / 8;	//filtruj obliczenia pola magnesowania czujnika
 			}
-			else	//dla ciagłego pomiaru z jednym typem magnesowania, natężenie pola ziemi licz odejmując obliczone wcześniej pole czujnika
+			else	//dla ciagłego pomiaru z jednym typem magnesowania, natężenie pola Ziemi licz odejmując obliczone wcześniej pole czujnika
 			{
 				if (cRodzajPomiaruMMC < SPMMC3416_REFIL_RESET)
 					fZeZnakiem = sPomiarMMCH[n] + fPoleCzujnkaMMC[n];
@@ -932,7 +935,7 @@ uint8_t ObslugaCzujnikowI2C(uint16_t *sCzujniki)
 			if ((uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_ZERO_MAGN2) || (uDaneCM7.dane.cWykonajPolecenie == POL7_ZERUJ_EKSTREMA))
 				uDaneCM4.dane.fMagne2[n] = fZeZnakiem * CZULOSC_MMC34160;	//dane surowe podczas kalibracji magnetometru
 			else
-				uDaneCM4.dane.fMagne2[n] = (fZeZnakiem * CZULOSC_MMC34160 - fPrzesMagn2[n]) * fSkaloMagn2[n];	//dane skalibrowane;
+				uDaneCM4.dane.fMagne2[n] = ((fZeZnakiem * CZULOSC_MMC34160) - fPrzesMagn2[n]) * fSkaloMagn2[n];	//dane skalibrowane;
 		}
 		cPoprzedniRodzajPomiaru = cRodzajPomiaruMMC;
 		*sCzujniki &= ~MAG_MMC;	//dane obsłużone
