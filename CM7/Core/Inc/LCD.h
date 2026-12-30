@@ -79,4 +79,6 @@ void RysujFFT(float *stWynik, stFFT_t *stKonfig, uint8_t chRodzajDanych);
 void PokazCzasOdcinkowPGAP(uint16_t *sCzasy);
 void PokazKalibracjęMagMNKDopasowaniaDoSfery(void);
 uint8_t PodgladKalibracjiMagnetometrów(void);
+uint8_t PokażPostępKalibracjiMagMetodąDopasowaniaDoElipsoidy(void);
+uint8_t PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(uint8_t cIndeksMag);
 #endif /* INC_LCD_H_ */

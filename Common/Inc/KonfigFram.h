@@ -324,6 +324,10 @@
 #define VMAX_SKLADNIK_MAGN	1000.0f
 #define VDOM_SKLADNIK_MAGN	0.0f
 
+#define VMIN_MACIERZ_KOR	-100.0f	//limity wartości macierzy korekcyjnej pomiaru magnetometru
+#define VMAX_MACIERZ_KOR	100.0f
+#define VDOM_MACIERZ_KOR	0.0f
+
 #define VMIN_PID_WZMP    	0.0f     //limity wartości wzmocnienia członu P regulatora
 #define VMAX_PID_WZMP    	1000.0f
 #define VDOM_PID_WZMP    	1.0f

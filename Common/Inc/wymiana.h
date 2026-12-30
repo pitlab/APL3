@@ -95,6 +95,12 @@
 #define POL7_KASUJ_KAL_MAGN1		51	//kasuj kalibrację magnetometru 1
 #define POL7_KASUJ_KAL_MAGN2		52	//kasuj kalibrację magnetometru 2
 #define POL7_ZERUJ_KATY_ZYRO		53	//zeruje kąty całkowane z prędkosci katowych żyroskopów
+#define POL7_INICJUJ_ELIPSOIDA		54	//unicjuje zmienne do kalibracji magnetometru metodą dopasowania do elipsoidy
+#define POL7_KAL_MAGN_ELIPSOIDA		55	//uruchom kalibrację magnetometrów metodą dopasowania do elipsoidy
+#define POL7_POBIERZ_KAL_MAGN1		56	//pobiera kalibrację magnetometru 1 wykonaną metodą dopasowania do elipsoidy
+#define POL7_POBIERZ_KAL_MAGN2		57	//pobiera kalibrację magnetometru 2 wykonaną metodą dopasowania do elipsoidy
+#define POL7_POBIERZ_KAL_MAGN3		58	//pobiera kalibrację magnetometru 3 wykonaną metodą dopasowania do elipsoidy
+
 #define POL7_CZYSC_BLEDY			99	//polecenie kasuje błąd zwrócony przez poprzednie polecenie
 
 

@@ -11,6 +11,7 @@
 #include <Main.h>
 #include "WymianaCM4.h"
 #include "PetlaGlowna.h"
+#include <KalibracjaMagMetodaElipsoidy.h>
 
 //Zmienne przesyłane przez I2C4 we współpracy z BDMA a on ma dostęp tylko SRAM4
 uint8_t __attribute__ ((aligned (32))) __attribute__((section(".SekcjaSRAM4_CM4")))	cTestMazania[2] = {0x55, 0x55};	//sprawdzam co i kiedy maże po początku pamięci
@@ -26,7 +27,7 @@ uint8_t cSekwencjaPomiaruIIS;		//w trakcie tracy wyznacza bieżącą operację w
 extern volatile uint16_t sCzujnikOdczytywanyNaI2CInt;	//identyfikator czujnika obsługiwanego na wewnętrznej magistrali I2C: MAG_MMC lub MAG_IIS
 extern volatile uint16_t sCzujnikZapisywanyNaI2CInt;
 float fPrzesMagn1[3], fSkaloMagn1[3];
-
+extern stKorekcjaMag_t stKorekcjaMag1;
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -69,11 +70,14 @@ uint8_t InicjujIIS2MDC(void)
 
 				for (uint16_t n=0; n<3; n++)
 				{
-					cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN1_SKLADNIK_X + 4*n, &fPrzesMagn1[n], VMIN_SKLADNIK_MAGN, VMAX_SKLADNIK_MAGN, VDOM_SKLADNIK_MAGN);
-					cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN1_MNOZNIK_X + 4*n, &fSkaloMagn1[n], VMIN_MNOZNIK_MAGN, VMAX_MNOZNIK_MAGN, VDOM_MNOZNIK_MAGN);
+					//cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN1_SKLADNIK_X + 4*n, &fPrzesMagn1[n], VMIN_SKLADNIK_MAGN, VMAX_SKLADNIK_MAGN, VDOM_SKLADNIK_MAGN);
+					//cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN1_MNOZNIK_X + 4*n, &fSkaloMagn1[n], VMIN_MNOZNIK_MAGN, VMAX_MNOZNIK_MAGN, VDOM_MNOZNIK_MAGN);
 					//jeżeli skalowanie magnetometru nie jest zdefiniowane to przyjmij wspólczynnik skalowania = 1
-					if ((fSkaloMagn1[n] == 0) | (fSkaloMagn1[n] == 0xFF))
-						fSkaloMagn1[n] = 1;
+					//if ((fSkaloMagn1[n] == 0) | (fSkaloMagn1[n] == 0xFF))
+						//fSkaloMagn1[n] = 1;
+					cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN1_SKLADNIK_X + 4*n, &stKorekcjaMag1.fPrzesunięcie[n], VMIN_SKLADNIK_MAGN, VMAX_SKLADNIK_MAGN, VDOM_SKLADNIK_MAGN);
+					for (uint16_t m=0; m<3; m++)
+						cBłąd |= CzytajFramFloatZWalidacja(FAH_MAG1_ELIPSOIDA + 12*n + 4*m, &stKorekcjaMag1.fMacierzKor[n][m], VMIN_MACIERZ_KOR, VMAX_MACIERZ_KOR, VDOM_MACIERZ_KOR);
 				}
 			}
 			else

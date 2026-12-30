@@ -17,6 +17,7 @@
 #include "ND130.h"
 #include "WymianaCM4.h"
 #include "Czas.h"
+#include <KalibracjaMagMetodaElipsoidy.h>
 
 extern SPI_HandleTypeDef hspi2;
 extern uint8_t chStanIOwy, chStanIOwe;	//stan wejść IO modułów wewnetrznych
@@ -867,29 +868,30 @@ uint8_t ZapiszKalibracjeMagnetometru(uint8_t cMagn)
 ////////////////////////////////////////////////////////////////////////////////
 void PobierzKalibracjeMagnetometru(uint8_t cMagn)
 {
+	extern stKorekcjaMag_t stKorekcjaMag1, stKorekcjaMag2, stKorekcjaMag3;
 	switch (cMagn)
 	{
 	case MAG1:
 		for (uint16_t n=0; n<3; n++)
 		{
-			uDaneCM4.dane.uRozne.f32[2*n+0] = fPrzesMagn1[n];
-			uDaneCM4.dane.uRozne.f32[2*n+1] = fSkaloMagn1[n];
+			uDaneCM4.dane.uRozne.f32[2*n+0] = stKorekcjaMag1.fPrzesunięcie[n];
+			uDaneCM4.dane.uRozne.f32[2*n+1] = stKorekcjaMag1.fMacierzKor[n][n];
 		}
 		break;
 
 	case MAG2:
 		for (uint16_t n=0; n<3; n++)
 		{
-			uDaneCM4.dane.uRozne.f32[2*n+0] = fPrzesMagn2[n];
-			uDaneCM4.dane.uRozne.f32[2*n+1] = fSkaloMagn2[n];
+			uDaneCM4.dane.uRozne.f32[2*n+0] = stKorekcjaMag2.fPrzesunięcie[n];
+			uDaneCM4.dane.uRozne.f32[2*n+1] = stKorekcjaMag2.fMacierzKor[n][n];
 		}
 		break;
 
 	case MAG3:
 		for (uint16_t n=0; n<3; n++)
 		{
-			uDaneCM4.dane.uRozne.f32[2*n+0] = fPrzesMagn3[n];
-			uDaneCM4.dane.uRozne.f32[2*n+1] = fSkaloMagn3[n];
+			uDaneCM4.dane.uRozne.f32[2*n+0] = stKorekcjaMag3.fPrzesunięcie[n];
+			uDaneCM4.dane.uRozne.f32[2*n+1] = stKorekcjaMag3.fMacierzKor[n][n];
 		}
 		break;
 	}

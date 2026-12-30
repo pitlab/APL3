@@ -315,10 +315,14 @@ menu_t stMenuTestowe[MENU_WIERSZE * MENU_KOLUMNY] = {
 	{"nic",			"nic",										TP_TEST3,			obr_narzedzia},
 	{"nic",			"nic",										TP_TEST4,			obr_narzedzia},
 	{"Zap. DRAM",	"nic",										TP_TEST5,			obr_narzedzia},
-	{"nic",			"nic",										TP_TEST6,			obr_narzedzia},
-	{"nic",			"nic",										TP_TEST7,			obr_narzedzia},
-	{"nic",			"nic",										TP_TEST8,			obr_narzedzia},
-	{"nic",			"nic",										TP_TEST9,			obr_narzedzia},
+	{"Kal.Mag.El", 	"Kalibracja mag1..3 dopasow. do elipsoidy",	TP_TEST6,			obr_kal_mag_n1},
+	{"Wyn.Kal.M1", 	"Wyniki kal mag1 met.dopas. do elipsoidy",	TP_TEST7,			obr_kal_mag_n1},
+	{"Wyn.Kal.M2", 	"Wyniki kal mag2 met.dopas. do elipsoidy",	TP_TEST8,			obr_kal_mag_n1},
+	{"Wyn.Kal.M3", 	"Wyniki kal mag3 met.dopas. do elipsoidy",	TP_TEST9,			obr_kal_mag_n1},
+	//{"nic",			"nic",										TP_TEST6,			obr_narzedzia},
+	//{"nic",			"nic",										TP_TEST7,			obr_narzedzia},
+	//{"nic",			"nic",										TP_TEST8,			obr_narzedzia},
+	//{"nic",			"nic",										TP_TEST9,			obr_narzedzia},
 	{"Powrot",		"Wraca do menu glownego",					TP_WROC_DO_MENU,	obr_powrot1}};
 
 menu_t stMenuIMU[MENU_WIERSZE * MENU_KOLUMNY] = {
@@ -451,7 +455,6 @@ uint8_t RysujEkran(void)
 
 	//*** Menu Testy ************************************************
 	case TP_TESTY:
-		//Menu(strcat((char*)cNapisLcd[STR_TESTY], (char*)cNapisLcd[STR_MENU]), stMenuTestowe, &cNowyTrybPracy);
 		sprintf(cNapisPodreczny, "%s %s", cNapisLcd[STR_MENU], cNapisLcd[STR_TESTY]);
 		cBłąd = Menu(cNapisPodreczny, stMenuTestowe, &cNowyTrybPracy);
 		cWrocDoTrybu = TP_MENU_GLOWNE;
@@ -492,11 +495,38 @@ uint8_t RysujEkran(void)
 		cNowyTrybPracy = TP_WROC_DO_TESTY;
 		break;
 
-	case TP_TEST6:
-	case TP_TEST7:
-	case TP_TEST8:
-	case TP_TEST9:
+		//tymczasowo kalibracja magnetometrów metodą dopasowania do elipsoidy
+	case TP_TEST6:	cBłąd = PokażPostępKalibracjiMagMetodąDopasowaniaDoElipsoidy();
+		if(cBłąd == BLAD_GOTOWE)
+		{
+			cTrybPracy = cWrocDoTrybu;
+			cNowyTrybPracy = TP_WROC_DO_TESTY;
+		}
+		break;
 
+	case TP_TEST7:	cBłąd = PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(0);	//wyniki kalibracji dla magnetometru 1
+		if(stStatusDotyku.cFlagi & DOTYK_DOTKNIETO)
+		{
+			cTrybPracy = cWrocDoTrybu;
+			cNowyTrybPracy = TP_WROC_DO_TESTY;
+		}
+		break;
+
+	case TP_TEST8:	cBłąd = PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(1);	//wyniki kalibracji dla magnetometru 2
+		if(stStatusDotyku.cFlagi & DOTYK_DOTKNIETO)
+		{
+			cTrybPracy = cWrocDoTrybu;
+			cNowyTrybPracy = TP_WROC_DO_TESTY;
+		}
+		break;
+
+	case TP_TEST9:	cBłąd = PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(2);	//wyniki kalibracji dla magnetometru 3
+		if(stStatusDotyku.cFlagi & DOTYK_DOTKNIETO)
+		{
+			cTrybPracy = cWrocDoTrybu;
+			cNowyTrybPracy = TP_WROC_DO_TESTY;
+		}
+		break;
 
 
 
@@ -5147,5 +5177,118 @@ uint8_t PodgladKalibracjiMagnetometrów(void)
 	}
 
 
+	return cBłąd;
+}
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+// Wyświetla stan procesu kalibracji magnetometrów 1, 2 i 3 metodą najmniejszych kwadratów dopasowania do elipsoidy
+// Parametry: brak
+// Zwraca: nic
+////////////////////////////////////////////////////////////////////////////////
+uint8_t PokażPostępKalibracjiMagMetodąDopasowaniaDoElipsoidy(void)
+{
+	uint8_t cBłąd = BLAD_OK;
+
+	if (cRysujRaz)
+	{
+		sprintf(cNapis, "Kalibr.magn.dopas.elipsoid%c", ą);
+		BelkaTytulu(cNapis);
+		setColor(SZARY80);
+
+		for (uint8_t n=0; n<3; n++)
+		{
+			sprintf(cNapis, "Post%cp kalibracji mag %d:", ę, n+1);
+			RysujNapis(cNapis, 0, 30 + n * 20);
+		}
+
+		//nie pozwól procesowi przejść dalej, dopóki nie dostanie potwierdzenia wykonania inicjalizacji
+		uDaneCM7.dane.cWykonajPolecenie = POL7_INICJUJ_ELIPSOIDA;
+		uDaneCM7.dane.sAdres++;	//zmiana adresu powoduje ponowne uruchomienie polecenie po stronie CM4
+		if (uDaneCM4.dane.cPotwierdzenieWykonania == POL7_INICJUJ_ELIPSOIDA)
+		{
+			cRysujRaz = 0;
+			cLiczIter = 100;			//liczba prób wykonania polecenie kalibracji
+			uDaneCM7.dane.cWykonajPolecenie = POL7_KAL_MAGN_ELIPSOIDA;	//wykonaj pierwszy cykl
+			osDelay(1);
+		}
+		else
+			return cBłąd;
+	}
+
+	//wysyłaj odnawiane polecenie kalibracji tylko do czasu zebrania zdefiniowanej liczby danych
+	if (((uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1] > 0) && (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)) ||
+		((uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2] > 0) && (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)) ||
+		((uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3] > 0) && (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)) ||
+		(cLiczIter))
+	{
+		setColor(BIALY);
+		sprintf(cNapis, "%d/%d ", uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1], LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY);
+		RysujNapis(cNapis, 25*FONT_SL, 30);
+		sprintf(cNapis, "%d/%d ", uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2], LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY);
+		RysujNapis(cNapis, 25*FONT_SL, 50);
+		sprintf(cNapis, "%d/%d ", uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3], LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY);
+		RysujNapis(cNapis, 25*FONT_SL, 70);
+
+		uDaneCM7.dane.cWykonajPolecenie = POL7_KAL_MAGN_ELIPSOIDA;
+		uDaneCM7.dane.sAdres++;	//zmiana adresu powoduje ponowne uruchomienie polecenie po stronie CM4
+		osDelay(1);
+		if (cLiczIter)
+			cLiczIter--;
+	}
+	else
+		cBłąd = BLAD_GOTOWE;
+
+	return cBłąd;
+}
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+// Wyświetla wynik kalibracji magnetometru metodą najmniejszych kwadratów dopasowania do elipsoidy
+// Parametry: cIndeksMag - indeks magnetometru 0..2 któego kalibracja jest prezentowana
+// Zwraca: kod błędu
+////////////////////////////////////////////////////////////////////////////////
+uint8_t PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(uint8_t cIndeksMag)
+{
+	uint8_t cBłąd = BLAD_OK;
+
+	if (cRysujRaz)
+	{
+		sprintf(cNapis, "Warto%cci kalibracji magn %d", ś, cIndeksMag + 1);
+		BelkaTytulu(cNapis);
+
+		setColor(SZARY80);
+		for (uint8_t n=0; n<3; n++)
+		{
+			sprintf(cNapis, "Przesuni%ccie zera %c: ", ę, 'X' + n);
+			RysujNapis(cNapis, 0, 30 + n * 20);
+			sprintf(cNapis, "Korekta wzmocnie. %c: ", 'X' + n);	//koniec napisu 15 znaków * 8 = 120 pix
+			RysujNapis(cNapis, 0, 90 + n * 20);
+			sprintf(cNapis, "Korekta Soft Iron: ");
+			RysujNapis(cNapis, 0, 150 + n * 20);
+		}
+
+		uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN1 + cIndeksMag;
+		uDaneCM7.dane.sAdres++;
+
+		//czekaj na potwierdzenie
+		if ((uDaneCM4.dane.cPotwierdzenieWykonania >= POL7_POBIERZ_KAL_MAGN1) && (uDaneCM4.dane.cPotwierdzenieWykonania <= POL7_POBIERZ_KAL_MAGN3))
+			cRysujRaz = 0;
+		else
+			return cBłąd;
+	}
+
+	setColor(BIALY);
+	for (uint8_t n=0; n<3; n++)
+	{
+		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n + 0]);		//Przesięcie
+		RysujNapis(cNapis, 21*FONT_SL, 30 + n * 20);
+		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n + 3]);		//Skalowanie
+		RysujNapis(cNapis, 21*FONT_SL, 90 + n * 20);
+		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n + 6]);		//SoftIron
+		RysujNapis(cNapis, 21*FONT_SL, 150 + n * 20);
+	}
 	return cBłąd;
 }

@@ -38,12 +38,11 @@
 #include "PL-2000.h"
 #include <INA219.h>
 #include <INA226.h>
-//#include <KalmanKatow10X9Z.h>
 #include <KalmanKalibracjiMagnetometrow12X9Z.h>
-#include <KalibracjaMagMetodaDopasowaniaDoSfery.h>
 #include <KalmanKatow10X9Z.h>
 #include "BenewakeI2C.h"
 #include "Uarty.h"
+#include <KalibracjaMagMetodaElipsoidy.h>
 
 extern unia_wymianyCM4_t uDaneCM4;
 extern unia_wymianyCM7_t uDaneCM7;
@@ -88,7 +87,10 @@ uint8_t cBityPozwoleniaNaPomiarADC;	//pole bitowe informujące który pomiar mo�
 extern uint16_t sWysterowanieIdentSiln;	//wysterowanie silników podczas procesu identfikacji
 uint8_t cTrwaTransmisjaI2C;
 uint8_t cTimeoutObsługiZewI2C, cTimeoutObsługiWewI2C;	//liczniki timeoutu trwania obsługi I2C
-
+extern float fPrzesMagn1[3], fSkaloMagn1[3];
+extern float fPrzesMagn2[3], fSkaloMagn2[3];
+extern float fPrzesMagn3[3], fSkaloMagn3[3];
+extern stKorekcjaMag_t stKorekcjaMag1, stKorekcjaMag2, stKorekcjaMag3;
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -606,14 +608,14 @@ uint8_t WykonajPolecenieCM7(void)
 			}
 			break;
 
-		case POL7_INICJUJ_KAL_MNK:	InicjujKalibracjeMagSfera(&uDaneCM4.dane);	break;
-		case POL7_KAL_MAGN_MNK:		cBłąd = ZbierajDaneMagDoKalibracji(&uDaneCM4.dane); break; //uruchom kalibrację magnetometrów metodą najmniejszych kwadratów
+		//case POL7_INICJUJ_KAL_MNK:	InicjujKalibracjeMagSfera(&uDaneCM4.dane);	break;
+		//case POL7_KAL_MAGN_MNK:		cBłąd = ZbierajDaneMagDoKalibracji(&uDaneCM4.dane); break; //uruchom kalibrację magnetometrów metodą najmniejszych kwadratów
 
 		case POL7_POBIERZ_KAL_MAGN12:
 #ifdef DEBUG
 			assert(ROZMIAR_ROZNE_FLOAT >= 12);	//sprawdź czy damy radę zmieścić dane obu magnetometrów w strukturze uRozne.f32
 #endif
-			extern float fPrzesMagn1[3], fSkaloMagn1[3];
+			/*extern float fPrzesMagn1[3], fSkaloMagn1[3];
 			extern float fPrzesMagn2[3], fSkaloMagn2[3];
 			for (uint8_t n=0; n<3; n++)
 			{
@@ -625,6 +627,15 @@ uint8_t WykonajPolecenieCM7(void)
 				uDaneCM4.dane.uRozne.f32[n + 6] = fPrzesMagn2[n];
 				cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN2_MNOZNIK_X + 4*n, &fSkaloMagn2[n], VMIN_MNOZNIK_MAGN, VMAX_MNOZNIK_MAGN, VDOM_MNOZNIK_MAGN);
 				uDaneCM4.dane.uRozne.f32[n + 9] = fSkaloMagn2[n];
+			}*/
+			for (uint16_t n=0; n<3; n++)
+			{
+				uDaneCM4.dane.uRozne.f32[n+0] = stKorekcjaMag1.fPrzesunięcie[n];
+				uDaneCM4.dane.uRozne.f32[n+3] = stKorekcjaMag1.fMacierzKor[n][n];
+				uDaneCM4.dane.uRozne.f32[n+6] = stKorekcjaMag2.fPrzesunięcie[n];
+				uDaneCM4.dane.uRozne.f32[n+9] = stKorekcjaMag2.fMacierzKor[n][n];
+				//uDaneCM4.dane.uRozne.f32[2*n+0] = stKorekcjaMag3.fPrzesunięcie[n];
+				//uDaneCM4.dane.uRozne.f32[2*n+1] = stKorekcjaMag3.fMacierzKor[n][n];
 			}
 			break;
 
@@ -655,6 +666,45 @@ uint8_t WykonajPolecenieCM7(void)
 				uDaneCM4.dane.fKątZyro2[n] = 0.0f;
 			}
 			break;
+
+		case POL7_POBIERZ_KAL_MAGN1:
+			for (uint8_t n=0; n<3; n++)
+			{
+				uDaneCM4.dane.uRozne.f32[n + 0] = stKorekcjaMag1.fPrzesunięcie[n];	//Przesuniecie zera
+				uDaneCM4.dane.uRozne.f32[n + 3] = stKorekcjaMag1.fMacierzKor[n][n];	//wzmocnienie - główna przekatna macierzy
+
+			}
+			uDaneCM4.dane.uRozne.f32[6] = stKorekcjaMag1.fMacierzKor[0][1];		//Soft Iron
+			uDaneCM4.dane.uRozne.f32[7] = stKorekcjaMag1.fMacierzKor[0][2];
+			uDaneCM4.dane.uRozne.f32[8] = stKorekcjaMag1.fMacierzKor[1][2];
+			break;
+
+		case POL7_POBIERZ_KAL_MAGN2:
+			for (uint8_t n=0; n<3; n++)
+			{
+				uDaneCM4.dane.uRozne.f32[n + 0] = stKorekcjaMag2.fPrzesunięcie[n];	//Przesuniecie zera
+				uDaneCM4.dane.uRozne.f32[n + 3] = stKorekcjaMag2.fMacierzKor[n][n];	//wzmocnienie - główna przekatna macierzy
+
+			}
+			uDaneCM4.dane.uRozne.f32[6] = stKorekcjaMag2.fMacierzKor[0][1];		//Soft Iron
+			uDaneCM4.dane.uRozne.f32[7] = stKorekcjaMag2.fMacierzKor[0][2];
+			uDaneCM4.dane.uRozne.f32[8] = stKorekcjaMag2.fMacierzKor[1][2];
+			break;
+
+		case POL7_POBIERZ_KAL_MAGN3:
+			for (uint8_t n=0; n<3; n++)
+			{
+				uDaneCM4.dane.uRozne.f32[n + 0] = stKorekcjaMag3.fPrzesunięcie[n];	//Przesuniecie zera
+				uDaneCM4.dane.uRozne.f32[n + 3] = stKorekcjaMag3.fMacierzKor[n][n];	//wzmocnienie - główna przekatna macierzy
+
+			}
+			uDaneCM4.dane.uRozne.f32[6] = stKorekcjaMag3.fMacierzKor[0][1];		//Soft Iron
+			uDaneCM4.dane.uRozne.f32[7] = stKorekcjaMag3.fMacierzKor[0][2];
+			uDaneCM4.dane.uRozne.f32[8] = stKorekcjaMag3.fMacierzKor[1][2];
+			break;
+
+		case POL7_INICJUJ_ELIPSOIDA: InicjujKalibracjeMagElipsoida(&uDaneCM4.dane);	break;
+		case POL7_KAL_MAGN_ELIPSOIDA: ZbierajDaneMagDoKalibracjiElipsoida(&uDaneCM4.dane);	break;
 
 		}	//switch
 	}
@@ -821,45 +871,39 @@ void HAL_I2C_MasterRxCpltCallback(I2C_HandleTypeDef *hi2c)
 ////////////////////////////////////////////////////////////////////////////////
 uint8_t ObslugaCzujnikowI2C(uint16_t *sCzujniki)
 {
-	extern uint8_t cDaneMagHMC[6];
-	extern uint8_t cDaneMagMMC[6];
-	extern uint8_t cDaneMagIIS[6];
+	extern int8_t cDaneMagHMC[6];
+	extern int8_t cDaneMagMMC[6];
+	extern int8_t cDaneMagIIS[6];
 	extern uint8_t cDaneMS4525[5];
 	extern int16_t sPomiarMMCH[3], sPomiarMMCL[3];	//wyniki pomiarów dla dodatniego i ujemnego namagnesowania czujnika
 	extern uint8_t cRodzajPomiaruMMC;
-	extern float fPrzesMagn1[3], fSkaloMagn1[3];
-	extern float fPrzesMagn2[3], fSkaloMagn2[3];
-	extern float fPrzesMagn3[3], fSkaloMagn3[3];
 	extern uint8_t cBuforINA226[3];
 	extern uint8_t cBuforINA219[3];
 	extern uint8_t cBuforLidaru[ROZMIAR_BUF_LIDARU];
 	uint8_t cBłąd = BLAD_OK;
-	int16_t sZeZnakiem;	//zmiena robocza do konwersji dnych 8-bitowych bez znaku na liczbę 16-bitową ze znakiem
-	float fZeZnakiem;
+	int16_t sZeZnakiem;
+	float fZeZnakiem[3];
 	const int8_t cZnakIIS[3] = {1, 1, -1};	//magnetometr 1: odwrotnie jest oś Z
 	const int8_t cZnakMMC[3] = {-1, 1, 1};		//magnetometr 2: odwrotnie jest oś X
 	const int8_t cZnakHMC[3] = {1, -1, 1};	//magnetometr 3: jest OK
+	extern stKorekcjaMag_t stKorekcjaMag1, stKorekcjaMag2, stKorekcjaMag3;
 
 	if (*sCzujniki & MAG_HMC5883)
 	{
 		//Uwaga! Czujnik HMS5883L ma osie w nietypowej kolejności XZY, więc konwersję trzeba wykonać ręcznie poza pętlą
-		sZeZnakiem = ((int16_t)cDaneMagHMC[0] * 0x100 + cDaneMagHMC[1]) * cZnakHMC[0];	//oś X
-		if ((uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_ZERO_MAGN3) ||  (uDaneCM7.dane.cWykonajPolecenie == POL7_ZERUJ_EKSTREMA))
-			uDaneCM4.dane.fMagne3[0] = (float)sZeZnakiem * CZULOSC_HMC5883;			//dane surowe podczas kalibracji magnetometru wyrażone w Teslach
+		sZeZnakiem = (int16_t)cDaneMagHMC[0] * 0x100 + cDaneMagHMC[1];	//oś X
+		fZeZnakiem[0] = (float)(sZeZnakiem * cZnakHMC[0]) * CZULOSC_HMC5883;
+		sZeZnakiem = (int16_t)cDaneMagHMC[4] * 0x100 + cDaneMagHMC[5];	//oś Y
+		fZeZnakiem[1] = (float)(sZeZnakiem * cZnakHMC[1]) * CZULOSC_HMC5883;
+		sZeZnakiem = (int16_t)cDaneMagHMC[2] * 0x100 + cDaneMagHMC[3];	//oś Z
+		fZeZnakiem[2] = (float)(sZeZnakiem * cZnakHMC[2]) * CZULOSC_HMC5883;
+		if ((uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_ZERO_MAGN3) || (uDaneCM7.dane.cWykonajPolecenie == POL7_ZERUJ_EKSTREMA) || (uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_MAGN_ELIPSOIDA))
+		{
+			for (uint8_t n=0; n<3; n++)
+				uDaneCM4.dane.fMagne3[n] = fZeZnakiem[n];			//dane surowe podczas kalibracji magnetometru
+		}
 		else
-			uDaneCM4.dane.fMagne3[0] = ((float)sZeZnakiem * CZULOSC_HMC5883 - fPrzesMagn3[0]) * fSkaloMagn3[0];	//dane skalibrowane
-
-		sZeZnakiem = ((int16_t)cDaneMagHMC[4] * 0x100 + cDaneMagHMC[5]) * cZnakHMC[1];	//oś Y
-		if ((uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_ZERO_MAGN3) ||  (uDaneCM7.dane.cWykonajPolecenie == POL7_ZERUJ_EKSTREMA))
-			uDaneCM4.dane.fMagne3[1] = (float)sZeZnakiem * CZULOSC_HMC5883;			//dane surowe podczas kalibracji magnetometru
-		else
-			uDaneCM4.dane.fMagne3[1] = ((float)sZeZnakiem * CZULOSC_HMC5883 - fPrzesMagn3[1]) * fSkaloMagn3[1];	//dane skalibrowane
-
-		sZeZnakiem = ((int16_t)cDaneMagHMC[2] * 0x100 + cDaneMagHMC[3]) * cZnakHMC[2];	//oś Z
-		if ((uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_ZERO_MAGN3) ||  (uDaneCM7.dane.cWykonajPolecenie == POL7_ZERUJ_EKSTREMA))
-			uDaneCM4.dane.fMagne3[2] = (float)sZeZnakiem * CZULOSC_HMC5883;			//dane surowe podczas kalibracji magnetometru
-		else
-			uDaneCM4.dane.fMagne3[2] = ((float)sZeZnakiem * CZULOSC_HMC5883 - fPrzesMagn3[2]) * fSkaloMagn3[2];	//dane skalibrowane
+			KorygujMagnetometrMetodaDopasowaniaElipsoidy(&stKorekcjaMag3, fZeZnakiem, uDaneCM4.dane.fMagne3);
 		*sCzujniki &= ~MAG_HMC5883;	//dane obsłużone
 		uDaneCM4.dane.fDługośćWektoraMagn[2] = sqrtf(uDaneCM4.dane.fMagne3[0] * uDaneCM4.dane.fMagne3[0] + uDaneCM4.dane.fMagne3[1] * uDaneCM4.dane.fMagne3[1] + uDaneCM4.dane.fMagne3[2] * uDaneCM4.dane.fMagne3[2]);
 		uDaneCM4.dane.sNowyPomiar |= NP_MAG3 | NP_KAL_MAG3;	//jest nowy pomiar
@@ -886,16 +930,17 @@ uint8_t ObslugaCzujnikowI2C(uint16_t *sCzujniki)
 	{
 		for (uint8_t n=0; n<3; n++)
 		{
-			sZeZnakiem = ((int16_t)cDaneMagIIS[2*n+1] * 0x100 + cDaneMagIIS[2*n]) * cZnakIIS[n];
-			if ((uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_ZERO_MAGN1) || (uDaneCM7.dane.cWykonajPolecenie == POL7_ZERUJ_EKSTREMA))
-				uDaneCM4.dane.fMagne1[n] = (float)sZeZnakiem * CZULOSC_IIS2MDC;			//dane surowe podczas kalibracji magnetometru
-			else
-				uDaneCM4.dane.fMagne1[n] = (((float)sZeZnakiem * CZULOSC_IIS2MDC) - fPrzesMagn1[n]) * fSkaloMagn1[n];	//dane skalibrowane
-			uDaneCM4.dane.fMagne3[n] = (float)sZeZnakiem * CZULOSC_IIS2MDC;	//testowo 3 = 1 bez kalibracji
+			sZeZnakiem = (int16_t)cDaneMagIIS[2*n+1] * 0x100 + cDaneMagIIS[2*n];
+			fZeZnakiem[n] = (float)(sZeZnakiem * cZnakIIS[n]) * CZULOSC_IIS2MDC;
 		}
 
-		if ((uDaneCM4.dane.fMagne1[0] > 20.0f) || (uDaneCM4.dane.fMagne1[0] < -20.0f))
-			sZeZnakiem = 0;
+		if ((uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_ZERO_MAGN1) || (uDaneCM7.dane.cWykonajPolecenie == POL7_ZERUJ_EKSTREMA) || (uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_MAGN_ELIPSOIDA))
+		{
+			for (uint8_t n=0; n<3; n++)
+				uDaneCM4.dane.fMagne1[n] = fZeZnakiem[n];			//dane surowe podczas kalibracji magnetometru
+		}
+		else
+			KorygujMagnetometrMetodaDopasowaniaElipsoidy(&stKorekcjaMag1, fZeZnakiem, uDaneCM4.dane.fMagne1);
 		*sCzujniki &= ~MAG_IIS;	//dane obsłużone
 		uDaneCM4.dane.fDługośćWektoraMagn[0] = sqrtf(uDaneCM4.dane.fMagne1[0] * uDaneCM4.dane.fMagne1[0] + uDaneCM4.dane.fMagne1[1] * uDaneCM4.dane.fMagne1[1] + uDaneCM4.dane.fMagne1[2] * uDaneCM4.dane.fMagne1[2]);
 		uDaneCM4.dane.sNowyPomiar |= NP_MAG1 | NP_KAL_MAG1;	//jest nowy pomiar
@@ -913,30 +958,28 @@ uint8_t ObslugaCzujnikowI2C(uint16_t *sCzujniki)
 			//dla zmiany przemagnesowania czyli świeżych pomiarów H+ i H- policz nateżenie pola ziemi bezpośrednio odejmując je od siebie
 			if (cRodzajPomiaruMMC != cPoprzedniRodzajPomiaru)
 			{
-				//float fBiezacePoleCzujnika;
-
-				fZeZnakiem = (float)(sPomiarMMCH[n] - sPomiarMMCL[n]) / 2;
+				fZeZnakiem[n] = (float)(sPomiarMMCH[n] - sPomiarMMCL[n]) / 2;
 				if (cRodzajPomiaruMMC < SPMMC3416_REFIL_RESET)
-					//fBiezacePoleCzujnika = fZeZnakiem - sPomiarMMCH[n];	//licz pole namagnesowania czujnika
-					fPoleCzujnkaMMC[n] = fZeZnakiem - sPomiarMMCH[n];	//licz pole namagnesowania czujnika
+					fPoleCzujnkaMMC[n] = fZeZnakiem[n] - sPomiarMMCH[n];	//licz pole namagnesowania czujnika
 				else
-					//fBiezacePoleCzujnika = -fZeZnakiem - sPomiarMMCL[n];
-					fPoleCzujnkaMMC[n] = -fZeZnakiem - sPomiarMMCL[n];
-				//fPoleCzujnkaMMC[n] = (7 * fPoleCzujnkaMMC[n] + fBiezacePoleCzujnika) / 8;	//filtruj obliczenia pola magnesowania czujnika
+					fPoleCzujnkaMMC[n] = -fZeZnakiem[n] - sPomiarMMCL[n];
 			}
 			else	//dla ciagłego pomiaru z jednym typem magnesowania, natężenie pola Ziemi licz odejmując obliczone wcześniej pole czujnika
 			{
 				if (cRodzajPomiaruMMC < SPMMC3416_REFIL_RESET)
-					fZeZnakiem = sPomiarMMCH[n] + fPoleCzujnkaMMC[n];
+					fZeZnakiem[n] = sPomiarMMCH[n] + fPoleCzujnkaMMC[n];
 				else
-					fZeZnakiem = (sPomiarMMCL[n] + fPoleCzujnkaMMC[n]) * -1;
+					fZeZnakiem[n] = (sPomiarMMCL[n] + fPoleCzujnkaMMC[n]) * -1;
 			}
-
-			if ((uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_ZERO_MAGN2) || (uDaneCM7.dane.cWykonajPolecenie == POL7_ZERUJ_EKSTREMA))
-				uDaneCM4.dane.fMagne2[n] = fZeZnakiem * CZULOSC_MMC34160;	//dane surowe podczas kalibracji magnetometru
-			else
-				uDaneCM4.dane.fMagne2[n] = ((fZeZnakiem * CZULOSC_MMC34160) - fPrzesMagn2[n]) * fSkaloMagn2[n];	//dane skalibrowane;
+			fZeZnakiem[n] *= CZULOSC_MMC34160;
 		}
+		if ((uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_ZERO_MAGN2) || (uDaneCM7.dane.cWykonajPolecenie == POL7_ZERUJ_EKSTREMA) || (uDaneCM7.dane.cWykonajPolecenie == POL7_KAL_MAGN_ELIPSOIDA))
+		{
+			for (uint8_t n=0; n<3; n++)
+				uDaneCM4.dane.fMagne2[n] = fZeZnakiem[n];	//dane surowe podczas kalibracji magnetometru
+		}
+		else
+			KorygujMagnetometrMetodaDopasowaniaElipsoidy(&stKorekcjaMag2, fZeZnakiem, uDaneCM4.dane.fMagne2);
 		cPoprzedniRodzajPomiaru = cRodzajPomiaruMMC;
 		*sCzujniki &= ~MAG_MMC;	//dane obsłużone
 		uDaneCM4.dane.fDługośćWektoraMagn[1] = sqrtf(uDaneCM4.dane.fMagne2[0] * uDaneCM4.dane.fMagne2[0] + uDaneCM4.dane.fMagne2[1] * uDaneCM4.dane.fMagne2[1] + uDaneCM4.dane.fMagne2[2] * uDaneCM4.dane.fMagne2[2]);

@@ -25,27 +25,30 @@
 
 stKalibracjaMag_t stDopasowanieDoElipsoidyMag1, stDopasowanieDoElipsoidyMag2, stDopasowanieDoElipsoidyMag3;
 stKorekcjaMag_t stKorekcjaMag1, stKorekcjaMag2, stKorekcjaMag3;
-float fMag1B0, fMag2B0, fMag3B0;
 
 
 
 ////////////////////////////////////////////////////////////////////////////////
 // Funkcja inicjuje dane kalibracyjne
-// Parametry: *stDopasowanieDoSfery - wskaźnik na strukturę akumulowanych danych pomiarowych
+// Parametry: *dane - wskaźnik na strukturę danych
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
-uint8_t InicjujKalibracjeMagElipsoida(stKalibracjaMag_t *stKal, float fWspNormalizacyjny, stWymianyCM4_t *dane)
+uint8_t InicjujKalibracjeMagElipsoida(stWymianyCM4_t *dane)
 {
 	uint8_t cBłąd = BLAD_OK;
 
 	//czyść akumulatory wyników cząstkowych
-	memset(stKal, 0, sizeof(*stKal));
-	stKal->fWspNorm = fWspNormalizacyjny;
+	memset(&stDopasowanieDoElipsoidyMag1, 0, sizeof(stDopasowanieDoElipsoidyMag1));
+	memset(&stDopasowanieDoElipsoidyMag2, 0, sizeof(stDopasowanieDoElipsoidyMag2));
+	memset(&stDopasowanieDoElipsoidyMag3, 0, sizeof(stDopasowanieDoElipsoidyMag3));
+	stDopasowanieDoElipsoidyMag1.fWspNorm = 1.0f;
+	stDopasowanieDoElipsoidyMag2.fWspNorm = 1.0f;
+	stDopasowanieDoElipsoidyMag3.fWspNorm = 1.0f;
 
 	//zeruj liczniki próbek zebranych z poszczególnych magnetometrów
-	dane->uRozne.U16[POSTEP_U16_KALIBRACJI1] = stKal->sLiczbaPróbek = 0;
-	dane->uRozne.U16[POSTEP_U16_KALIBRACJI2] = stKal->sLiczbaPróbek = 0;
-	dane->uRozne.U16[POSTEP_U16_KALIBRACJI3] = stKal->sLiczbaPróbek = 0;
+	dane->uRozne.U16[POSTEP_U16_KALIBRACJI1] = stDopasowanieDoElipsoidyMag1.sLiczbaPróbek = 0;
+	dane->uRozne.U16[POSTEP_U16_KALIBRACJI2] = stDopasowanieDoElipsoidyMag2.sLiczbaPróbek = 0;
+	dane->uRozne.U16[POSTEP_U16_KALIBRACJI3] = stDopasowanieDoElipsoidyMag3.sLiczbaPróbek = 0;
 	return cBłąd;
 }
 
@@ -67,7 +70,7 @@ uint8_t ZbierajDaneMagDoKalibracjiElipsoida(stWymianyCM4_t *dane)
 		dane->uRozne.U16[POSTEP_U16_KALIBRACJI1] = stDopasowanieDoElipsoidyMag1.sLiczbaPróbek;
 		if (stDopasowanieDoElipsoidyMag1.sLiczbaPróbek == LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
 		{
-			cBłąd = DopasujDoElipsoidy(&stDopasowanieDoElipsoidyMag1, fMag1B0, &stKorekcjaMag1);
+			cBłąd = DopasujDoElipsoidy(&stDopasowanieDoElipsoidyMag1, NOMINALNE_MAGN, &stKorekcjaMag1);
 			for (uint8_t n=0; n<3; n++)
 			{
 				dane->uRozne.f32[n] = stKorekcjaMag1.fPrzesunięcie[n];
@@ -75,6 +78,7 @@ uint8_t ZbierajDaneMagDoKalibracjiElipsoida(stWymianyCM4_t *dane)
 				for (uint8_t m=0; m<3; m++)
 					ZapiszFramFloat(FAH_MAG1_ELIPSOIDA + n*3 + m, stKorekcjaMag1.fMacierzKor[n][m]);
 			}
+			stDopasowanieDoElipsoidyMag1.sLiczbaPróbek++;	//dzięki temu nie wykona się wielokrotnie
 		}
 		dane->sNowyPomiar &= ~NP_KAL_MAG1;
 	}
@@ -85,7 +89,7 @@ uint8_t ZbierajDaneMagDoKalibracjiElipsoida(stWymianyCM4_t *dane)
 		dane->uRozne.U16[POSTEP_U16_KALIBRACJI2] = stDopasowanieDoElipsoidyMag2.sLiczbaPróbek;
 		if (stDopasowanieDoElipsoidyMag2.sLiczbaPróbek == LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
 		{
-			cBłąd = DopasujDoElipsoidy(&stDopasowanieDoElipsoidyMag2, fMag2B0, &stKorekcjaMag2);
+			cBłąd = DopasujDoElipsoidy(&stDopasowanieDoElipsoidyMag2, NOMINALNE_MAGN, &stKorekcjaMag2);
 			for (uint8_t n=0; n<3; n++)
 			{
 				dane->uRozne.f32[4+n] = stKorekcjaMag2.fPrzesunięcie[n];
@@ -93,7 +97,7 @@ uint8_t ZbierajDaneMagDoKalibracjiElipsoida(stWymianyCM4_t *dane)
 				for (uint8_t m=0; m<3; m++)
 					ZapiszFramFloat(FAH_MAG2_ELIPSOIDA + n*3 + m, stKorekcjaMag2.fMacierzKor[n][m]);
 			}
-			//dane->uRozne.f32[7] = stWynikiDopasowaniaMag2.fNatężeniePolaMag;
+			stDopasowanieDoElipsoidyMag2.sLiczbaPróbek++;	//dzięki temu nie wykona się wielokrotnie
 		}
 		dane->sNowyPomiar &= ~NP_KAL_MAG2;
 	}
@@ -104,7 +108,7 @@ uint8_t ZbierajDaneMagDoKalibracjiElipsoida(stWymianyCM4_t *dane)
 		dane->uRozne.U16[POSTEP_U16_KALIBRACJI3] = stDopasowanieDoElipsoidyMag3.sLiczbaPróbek;
 		if (stDopasowanieDoElipsoidyMag3.sLiczbaPróbek == LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
 		{
-			cBłąd = DopasujDoElipsoidy(&stDopasowanieDoElipsoidyMag3, fMag3B0, &stKorekcjaMag3);
+			cBłąd = DopasujDoElipsoidy(&stDopasowanieDoElipsoidyMag3, NOMINALNE_MAGN, &stKorekcjaMag3);
 			for (uint8_t n=0; n<3; n++)
 			{
 				dane->uRozne.f32[8+n] = stKorekcjaMag3.fPrzesunięcie[n];
@@ -112,7 +116,7 @@ uint8_t ZbierajDaneMagDoKalibracjiElipsoida(stWymianyCM4_t *dane)
 				for (uint8_t m=0; m<3; m++)
 					ZapiszFramFloat(FAH_MAG3_ELIPSOIDA + n*3 + m, stKorekcjaMag3.fMacierzKor[n][m]);
 			}
-			//dane->uRozne.f32[11] = stWynikiDopasowaniaMag3.fNatężeniePolaMag;
+			stDopasowanieDoElipsoidyMag3.sLiczbaPróbek++;	//dzięki temu nie wykona się wielokrotnie
 		}
 		dane->sNowyPomiar &= ~NP_KAL_MAG3;
 	}
@@ -160,7 +164,7 @@ uint8_t ZbierajProbkiMagElipsoida(float *fMag, stKalibracjaMag_t *stKal)
 // Funkcja wykonuje dpasowanie do elipsoidy zebranych danych
 // Parametry:
 //  *stKal - wskaźnik na strukturę danych do obliczenia kalibracji
-//  fB0 -
+//  fB0 - nominalna wartość pola magnetycznego
 //  *stKor - wskaźnik na strukturę finalnych danych korekcyjnych
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
@@ -292,7 +296,7 @@ uint8_t Rozwiaz9(float A[9][9], float b[9], float x[9])
 		}
 	}
 
-	for (uint8_t i=8; i>=0; i--)
+	for (int8_t i=8; i>=0; i--)
 	{
 		float sum = m[i][9];
 
@@ -355,7 +359,7 @@ uint8_t Rozwiaz3(float A[3][3], float b[3], float x[3])
         }
     }
 
-    for (uint8_t i=2; i>=0; i--)
+    for (int8_t i=2; i>=0; i--)
     {
     	float s = m[i][3];
 
