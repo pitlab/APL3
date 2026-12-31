@@ -35,15 +35,12 @@ WspRownProstej1_t stWspKalTempCzujnRozn1;
 WspRownProstej1_t stWspKalTempCzujnRozn2;
 float fKatMagnetometru1, fKatMagnetometru2, fKatMagnetometru3;	//kąt odchylenia z magnetometru
 magn_t stMagn;
-extern float fPrzesMagn1[3], fSkaloMagn1[3];
-extern float fPrzesMagn2[3], fSkaloMagn2[3];
-extern float fPrzesMagn3[3], fSkaloMagn3[3];
 float fWzmocRegTermostatu = WZMOCNIENIE_REGULATORA_TERMOSTATU;
 static uint8_t cLicznikOkresuPWMTermostatu;
 static uint8_t cWypelnieniePWM;
 float fTemeraturaTermostatu;
 uint8_t cTestFram[16];	//zawartość pierwszych 16 bajtów FRAM
-
+extern stKorekcjaMag_t stKorekcjaMag1, stKorekcjaMag2, stKorekcjaMag3;
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -833,24 +830,24 @@ uint8_t ZapiszKalibracjeMagnetometru(uint8_t cMagn)
 		switch (cMagn)
 		{
 		case MAG1:
-			fPrzesMagn1[n] = (stMagn.fMax[n] + stMagn.fMin[n]) / 2;
-			ZapiszFramFloat(FAH_MAGN1_SKLADNIK_X + 4*n, fPrzesMagn1[n]);
-			fSkaloMagn1[n] = (2 * NOMINALNE_MAGN) / (stMagn.fMax[n] - stMagn.fMin[n]);
-			ZapiszFramFloat(FAH_MAGN1_MNOZNIK_X + 4*n, fSkaloMagn1[n]);
+			stKorekcjaMag1.fPrzesunięcie[n] = (stMagn.fMax[n] + stMagn.fMin[n]) / 2;
+			ZapiszFramFloat(FAH_MAGN1_SKLADNIK_X + 4*n, stKorekcjaMag1.fPrzesunięcie[n]);
+			stKorekcjaMag1.fSkalowanie[n] = (2 * NOMINALNE_MAGN) / (stMagn.fMax[n] - stMagn.fMin[n]);
+			ZapiszFramFloat(FAH_MAGN1_MNOZNIK_X + 4*n, stKorekcjaMag1.fSkalowanie[n]);
 			break;
 
 		case MAG2:
-			fPrzesMagn2[n] = (stMagn.fMax[n] + stMagn.fMin[n]) / 2;
-			ZapiszFramFloat(FAH_MAGN2_SKLADNIK_X + 4*n, fPrzesMagn2[n]);
-			fSkaloMagn2[n] = (2 * NOMINALNE_MAGN) / (stMagn.fMax[n] - stMagn.fMin[n]);
-			ZapiszFramFloat(FAH_MAGN2_MNOZNIK_X + 4*n, fSkaloMagn2[n]);
+			stKorekcjaMag2.fPrzesunięcie[n] = (stMagn.fMax[n] + stMagn.fMin[n]) / 2;
+			ZapiszFramFloat(FAH_MAGN2_SKLADNIK_X + 4*n, stKorekcjaMag2.fPrzesunięcie[n]);
+			stKorekcjaMag2.fSkalowanie[n] = (2 * NOMINALNE_MAGN) / (stMagn.fMax[n] - stMagn.fMin[n]);
+			ZapiszFramFloat(FAH_MAGN2_MNOZNIK_X + 4*n, stKorekcjaMag2.fSkalowanie[n]);
 			break;
 
 		case MAG3:
-			fPrzesMagn3[n] = (stMagn.fMax[n] + stMagn.fMin[n]) / 2;
-			ZapiszFramFloat(FAH_MAGN3_SKLADNIK_X + 4*n, fPrzesMagn3[n]);
-			fSkaloMagn3[n] = (2 * NOMINALNE_MAGN) / (stMagn.fMax[n] - stMagn.fMin[n]);
-			ZapiszFramFloat(FAH_MAGN3_MNOZNIK_X + 4*n, fSkaloMagn3[n]);
+			stKorekcjaMag3.fPrzesunięcie[n] = (stMagn.fMax[n] + stMagn.fMin[n]) / 2;
+			ZapiszFramFloat(FAH_MAGN3_SKLADNIK_X + 4*n, stKorekcjaMag3.fPrzesunięcie[n]);
+			stKorekcjaMag3.fSkalowanie[n] = (2 * NOMINALNE_MAGN) / (stMagn.fMax[n] - stMagn.fMin[n]);
+			ZapiszFramFloat(FAH_MAGN3_MNOZNIK_X + 4*n, stKorekcjaMag3.fSkalowanie[n]);
 			break;
 
 		default: cBłąd = BLAD_ZLE_DANE; 	break;

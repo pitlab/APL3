@@ -2158,9 +2158,6 @@ void WyswietlKomunikatBledu(uint8_t chKomunikatBledu, float fParametr1, float fP
 ////////////////////////////////////////////////////////////////////////////////
 void PomiaryAHRS(void)
 {
-	int8_t chTon;
-	float fDlugosc;
-
 	if (cRysujRaz)
 	{
 		cRysujRaz = 0;
@@ -2295,8 +2292,7 @@ void PomiaryAHRS(void)
 	sprintf(cNapis, "%.2f ", uDaneCM4.dane.fMagne1[2]);
 	RysujNapis(cNapis, KOL12+32*FONT_SL, 110);
 	if (uDaneCM4.dane.nZainicjowano & INIT_IIS2MDC)	setColor(POMARANCZ); 	else	setColor(SZARY50);
-	fDlugosc = sqrtf(uDaneCM4.dane.fMagne1[0] * uDaneCM4.dane.fMagne1[0] + uDaneCM4.dane.fMagne1[1] * uDaneCM4.dane.fMagne1[1] + uDaneCM4.dane.fMagne1[2] * uDaneCM4.dane.fMagne1[2]);
-	sprintf(cNapis, "%.1f %% ", fDlugosc / NOMINALNE_MAGN * 100);	//długość wektora [%]
+	sprintf(cNapis, "%.1f %% ", uDaneCM4.dane.fDługośćWektoraMagn[0] / NOMINALNE_MAGN * 100);	//długość wektora [%]
 	RysujNapis(cNapis, KOL12+49*FONT_SL, 110);
 
 	//MMC34160
@@ -2310,8 +2306,7 @@ void PomiaryAHRS(void)
 	sprintf(cNapis, "%.2f ", uDaneCM4.dane.fMagne2[2]);
 	RysujNapis(cNapis, KOL12+32*FONT_SL, 130);
 	if (uDaneCM4.dane.nZainicjowano & INIT_IIS2MDC)	setColor(POMARANCZ); 	else	setColor(SZARY50);
-	fDlugosc = sqrtf(uDaneCM4.dane.fMagne2[0] * uDaneCM4.dane.fMagne2[0] + uDaneCM4.dane.fMagne2[1] * uDaneCM4.dane.fMagne2[1] + uDaneCM4.dane.fMagne2[2] * uDaneCM4.dane.fMagne2[2]);
-	sprintf(cNapis, "%.1f %% ", fDlugosc / NOMINALNE_MAGN * 100);	//długość wektora [%]
+	sprintf(cNapis, "%.1f %% ", uDaneCM4.dane.fDługośćWektoraMagn[1] / NOMINALNE_MAGN * 100);	//długość wektora [%]
 	RysujNapis(cNapis, KOL12+49*FONT_SL, 130);
 
 	//HMC5883
@@ -2325,17 +2320,16 @@ void PomiaryAHRS(void)
 	sprintf(cNapis, "%.2f ", uDaneCM4.dane.fMagne3[2]);
 	RysujNapis(cNapis, KOL12+32*FONT_SL, 150);
 	if (uDaneCM4.dane.nZainicjowano & INIT_IIS2MDC)	setColor(POMARANCZ); 	else	setColor(SZARY50);
-	fDlugosc = sqrtf(uDaneCM4.dane.fMagne3[0] * uDaneCM4.dane.fMagne3[0] + uDaneCM4.dane.fMagne3[1] * uDaneCM4.dane.fMagne3[1] + uDaneCM4.dane.fMagne3[2] * uDaneCM4.dane.fMagne3[2]);
-	sprintf(cNapis, "%.1f %% ", fDlugosc / NOMINALNE_MAGN * 100);	//długość wektora [%]
+	sprintf(cNapis, "%.1f %% ", uDaneCM4.dane.fDługośćWektoraMagn[2] / NOMINALNE_MAGN * 100);	//długość wektora [%]
 	RysujNapis(cNapis, KOL12+49*FONT_SL, 150);
 
-	//sygnalizacja tonem wartości osi Z magnetometru
-	chTon = LICZBA_TONOW_WARIO/2 - (uDaneCM4.dane.fMagne3[2] / (NOMINALNE_MAGN / (LICZBA_TONOW_WARIO/2)));
+	/*/sygnalizacja tonem wartości osi Z magnetometru
+	int8_t chTon = LICZBA_TONOW_WARIO/2 - (uDaneCM4.dane.fMagne3[2] / (NOMINALNE_MAGN / (LICZBA_TONOW_WARIO/2)));
 	if (chTon > LICZBA_TONOW_WARIO)
 		chTon = LICZBA_TONOW_WARIO;
 	if (chTon < 0)
 		chTon = 0;
-	//UstawTon(chTon, 80);
+	//UstawTon(chTon, 80); */
 
 	setColor(KOLOR_X);
 	sprintf(cNapis, "%.2f ", RAD2DEG * uDaneCM4.dane.fKątIMU1[0]);

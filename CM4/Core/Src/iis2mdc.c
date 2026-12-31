@@ -26,7 +26,6 @@ extern volatile unia_wymianyCM4_t uDaneCM4;
 uint8_t cSekwencjaPomiaruIIS;		//w trakcie tracy wyznacza bieżącą operację w sekwencji pomairowej, w trakcie inicjkalizacji pełni rolę licznika prób inicjalizacji
 extern volatile uint16_t sCzujnikOdczytywanyNaI2CInt;	//identyfikator czujnika obsługiwanego na wewnętrznej magistrali I2C: MAG_MMC lub MAG_IIS
 extern volatile uint16_t sCzujnikZapisywanyNaI2CInt;
-float fPrzesMagn1[3], fSkaloMagn1[3];
 extern stKorekcjaMag_t stKorekcjaMag1;
 
 
@@ -70,14 +69,13 @@ uint8_t InicjujIIS2MDC(void)
 
 				for (uint16_t n=0; n<3; n++)
 				{
-					//cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN1_SKLADNIK_X + 4*n, &fPrzesMagn1[n], VMIN_SKLADNIK_MAGN, VMAX_SKLADNIK_MAGN, VDOM_SKLADNIK_MAGN);
-					//cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN1_MNOZNIK_X + 4*n, &fSkaloMagn1[n], VMIN_MNOZNIK_MAGN, VMAX_MNOZNIK_MAGN, VDOM_MNOZNIK_MAGN);
-					//jeżeli skalowanie magnetometru nie jest zdefiniowane to przyjmij wspólczynnik skalowania = 1
-					//if ((fSkaloMagn1[n] == 0) | (fSkaloMagn1[n] == 0xFF))
-						//fSkaloMagn1[n] = 1;
+					cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN1_MNOZNIK_X + 4*n, &stKorekcjaMag1.fSkalowanie[n], VMIN_MNOZNIK_MAGN, VMAX_MNOZNIK_MAGN, VDOM_MNOZNIK_MAGN);
+					//jeżeli skalowanie magnetometru nie jest zdefiniowane to przyjmij współczynnik skalowania = 1
+					if ((stKorekcjaMag1.fSkalowanie[n] == 0.0f) || (stKorekcjaMag1.fSkalowanie[n] == 0xFFFF))
+						stKorekcjaMag1.fSkalowanie[n] = 1.0f;
 					cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN1_SKLADNIK_X + 4*n, &stKorekcjaMag1.fPrzesunięcie[n], VMIN_SKLADNIK_MAGN, VMAX_SKLADNIK_MAGN, VDOM_SKLADNIK_MAGN);
 					for (uint16_t m=0; m<3; m++)
-						cBłąd |= CzytajFramFloatZWalidacja(FAH_MAG1_ELIPSOIDA + 12*n + 4*m, &stKorekcjaMag1.fMacierzKor[n][m], VMIN_MACIERZ_KOR, VMAX_MACIERZ_KOR, VDOM_MACIERZ_KOR);
+						cBłąd |= CzytajFramFloatZWalidacja(FAH_MAG1_ELIPSOIDA + 4 * (3*n + m), &stKorekcjaMag1.fMacierzKor[n][m], VMIN_MACIERZ_KOR, VMAX_MACIERZ_KOR, VDOM_MACIERZ_KOR);
 				}
 			}
 			else

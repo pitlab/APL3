@@ -20,7 +20,6 @@ uint8_t cDaneMagHMC[6];
 uint8_t cPoleceniaHMC[2];
 uint8_t cSekwencjaPomiaruHMC;		//w trakcie pracy wyznacza kolejność sekwencji pomiarowych, w trakcie inicjalizacj pełni rolę licznika prób inicjalizacji
 extern uint16_t sCzujnikOdczytywanyNaI2CExt;	//identyfikator czujnika odczytywanego na zewntrznym I2C. Potrzebny do tego aby powiązać odczytane dane z rodzajem obróbki
-float fPrzesMagn3[3], fSkaloMagn3[3];
 extern stKorekcjaMag_t stKorekcjaMag3;
 
 // Obsługa magnetometru wymaga wykonania kilku czynności rozłożonych w czasie
@@ -65,11 +64,13 @@ uint8_t InicjujMagnetometrHMC(void)
 
     for (uint16_t n=0; n<3; n++)
     {
-    	//cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN3_SKLADNIK_X + 4*n, &fPrzesMagn3[n], VMIN_SKLADNIK_MAGN, VMAX_SKLADNIK_MAGN, VDOM_SKLADNIK_MAGN);
-    	//cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN3_MNOZNIK_X + 4*n, &fSkaloMagn3[n], VMIN_MNOZNIK_MAGN, VMAX_MNOZNIK_MAGN, VDOM_MNOZNIK_MAGN);
+    	cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN3_MNOZNIK_X + 4*n, &stKorekcjaMag3.fSkalowanie[n], VMIN_MNOZNIK_MAGN, VMAX_MNOZNIK_MAGN, VDOM_MNOZNIK_MAGN);
+    	//jeżeli skalowanie magnetometru nie jest zdefiniowane to przyjmij współczynnik skalowania = 1
+		if ((stKorekcjaMag3.fSkalowanie[n] == 0.0f) || (stKorekcjaMag3.fSkalowanie[n] == 0xFFFF))
+			stKorekcjaMag3.fSkalowanie[n] = 1.0f;
 		cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN3_SKLADNIK_X + 4*n, &stKorekcjaMag3.fPrzesunięcie[n], VMIN_SKLADNIK_MAGN, VMAX_SKLADNIK_MAGN, VDOM_SKLADNIK_MAGN);
 		for (uint16_t m=0; m<3; m++)
-			cBłąd |= CzytajFramFloatZWalidacja(FAH_MAG3_ELIPSOIDA + 12*n + 4*m, &stKorekcjaMag3.fMacierzKor[n][m], VMIN_MACIERZ_KOR, VMAX_MACIERZ_KOR, VDOM_MACIERZ_KOR);
+			cBłąd |= CzytajFramFloatZWalidacja(FAH_MAG3_ELIPSOIDA + 4 * (3*n + m), &stKorekcjaMag3.fMacierzKor[n][m], VMIN_MACIERZ_KOR, VMAX_MACIERZ_KOR, VDOM_MACIERZ_KOR);
     }
     return cBłąd;
 }

@@ -28,7 +28,6 @@ extern volatile uint16_t sCzujnikOdczytywanyNaI2CInt;	//identyfikator czujnika o
 extern volatile uint16_t sCzujnikZapisywanyNaI2CInt;
 uint8_t cLicznikOczekiwania;
 int16_t sPomiarMMCH[3], sPomiarMMCL[3];	//wyniki pomiarów dla dodatniego i ujemnego namagnesowania czujnika
-float fPrzesMagn2[3], fSkaloMagn2[3];
 extern stKorekcjaMag_t stKorekcjaMag2;
 
 
@@ -77,14 +76,13 @@ uint8_t InicjujMMC3416x(void)
 
 				for (uint16_t n=0; n<3; n++)
 				{
-					//cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN2_SKLADNIK_X + 4*n, &fPrzesMagn2[n], VMIN_SKLADNIK_MAGN, VMAX_SKLADNIK_MAGN, VDOM_SKLADNIK_MAGN);
-					//cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN2_MNOZNIK_X + 4*n, &fSkaloMagn2[n], VMIN_MNOZNIK_MAGN, VMAX_MNOZNIK_MAGN, VDOM_MNOZNIK_MAGN);
-					//jeżeli skalowanie magnetometru nie jest zdefiniowane to przyjmij wspólczynnik skalowania = 1
-					//if ((fSkaloMagn2[n] == 0) | (fSkaloMagn2[n] == 0xFF))
-						//fSkaloMagn2[n] = 1;
+					cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN2_MNOZNIK_X + 4*n, &stKorekcjaMag2.fSkalowanie[n], VMIN_MNOZNIK_MAGN, VMAX_MNOZNIK_MAGN, VDOM_MNOZNIK_MAGN);
+					//jeżeli skalowanie magnetometru nie jest zdefiniowane to przyjmij współczynnik skalowania = 1
+					if ((stKorekcjaMag2.fSkalowanie[n] == 0.0f) || (stKorekcjaMag2.fSkalowanie[n] == 0xFFFF))
+						stKorekcjaMag2.fSkalowanie[n] = 1.0f;
 					cBłąd |= CzytajFramFloatZWalidacja(FAH_MAGN2_SKLADNIK_X + 4*n, &stKorekcjaMag2.fPrzesunięcie[n], VMIN_SKLADNIK_MAGN, VMAX_SKLADNIK_MAGN, VDOM_SKLADNIK_MAGN);
 					for (uint16_t m=0; m<3; m++)
-						cBłąd |= CzytajFramFloatZWalidacja(FAH_MAG2_ELIPSOIDA + 12*n + 4*m, &stKorekcjaMag2.fMacierzKor[n][m], VMIN_MACIERZ_KOR, VMAX_MACIERZ_KOR, VDOM_MACIERZ_KOR);
+						cBłąd |= CzytajFramFloatZWalidacja(FAH_MAG2_ELIPSOIDA + 4 * (3*n + m), &stKorekcjaMag2.fMacierzKor[n][m], VMIN_MACIERZ_KOR, VMAX_MACIERZ_KOR, VDOM_MACIERZ_KOR);
 				}
 			}
 			else

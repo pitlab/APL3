@@ -41,9 +41,9 @@ uint8_t InicjujKalibracjeMagElipsoida(stWymianyCM4_t *dane)
 	memset(&stDopasowanieDoElipsoidyMag1, 0, sizeof(stDopasowanieDoElipsoidyMag1));
 	memset(&stDopasowanieDoElipsoidyMag2, 0, sizeof(stDopasowanieDoElipsoidyMag2));
 	memset(&stDopasowanieDoElipsoidyMag3, 0, sizeof(stDopasowanieDoElipsoidyMag3));
-	stDopasowanieDoElipsoidyMag1.fWspNorm = 1.0f;
-	stDopasowanieDoElipsoidyMag2.fWspNorm = 1.0f;
-	stDopasowanieDoElipsoidyMag3.fWspNorm = 1.0f;
+	stDopasowanieDoElipsoidyMag1.fWspNorm = NOMINALNE_MAGN;
+	stDopasowanieDoElipsoidyMag2.fWspNorm = NOMINALNE_MAGN;
+	stDopasowanieDoElipsoidyMag3.fWspNorm = NOMINALNE_MAGN;
 
 	//zeruj liczniki próbek zebranych z poszczególnych magnetometrów
 	dane->uRozne.U16[POSTEP_U16_KALIBRACJI1] = stDopasowanieDoElipsoidyMag1.sLiczbaPróbek = 0;
@@ -76,9 +76,8 @@ uint8_t ZbierajDaneMagDoKalibracjiElipsoida(stWymianyCM4_t *dane)
 				dane->uRozne.f32[n] = stKorekcjaMag1.fPrzesunięcie[n];
 				ZapiszFramFloat(FAH_MAGN1_SKLADNIK_X + 4*n, stKorekcjaMag1.fPrzesunięcie[n]);
 				for (uint8_t m=0; m<3; m++)
-					ZapiszFramFloat(FAH_MAG1_ELIPSOIDA + n*3 + m, stKorekcjaMag1.fMacierzKor[n][m]);
+					ZapiszFramFloat(FAH_MAG1_ELIPSOIDA + 4 * (n*3 + m), stKorekcjaMag1.fMacierzKor[n][m]);
 			}
-			stDopasowanieDoElipsoidyMag1.sLiczbaPróbek++;	//dzięki temu nie wykona się wielokrotnie
 		}
 		dane->sNowyPomiar &= ~NP_KAL_MAG1;
 	}
@@ -95,9 +94,8 @@ uint8_t ZbierajDaneMagDoKalibracjiElipsoida(stWymianyCM4_t *dane)
 				dane->uRozne.f32[4+n] = stKorekcjaMag2.fPrzesunięcie[n];
 				ZapiszFramFloat(FAH_MAGN2_SKLADNIK_X + 4*n, stKorekcjaMag2.fPrzesunięcie[n]);
 				for (uint8_t m=0; m<3; m++)
-					ZapiszFramFloat(FAH_MAG2_ELIPSOIDA + n*3 + m, stKorekcjaMag2.fMacierzKor[n][m]);
+					ZapiszFramFloat(FAH_MAG2_ELIPSOIDA + 4 * (n*3 + m), stKorekcjaMag2.fMacierzKor[n][m]);
 			}
-			stDopasowanieDoElipsoidyMag2.sLiczbaPróbek++;	//dzięki temu nie wykona się wielokrotnie
 		}
 		dane->sNowyPomiar &= ~NP_KAL_MAG2;
 	}
@@ -114,9 +112,8 @@ uint8_t ZbierajDaneMagDoKalibracjiElipsoida(stWymianyCM4_t *dane)
 				dane->uRozne.f32[8+n] = stKorekcjaMag3.fPrzesunięcie[n];
 				ZapiszFramFloat(FAH_MAGN3_SKLADNIK_X + 4*n, stKorekcjaMag3.fPrzesunięcie[n]);
 				for (uint8_t m=0; m<3; m++)
-					ZapiszFramFloat(FAH_MAG3_ELIPSOIDA + n*3 + m, stKorekcjaMag3.fMacierzKor[n][m]);
+					ZapiszFramFloat(FAH_MAG3_ELIPSOIDA + 4 * (n*3 + m), stKorekcjaMag3.fMacierzKor[n][m]);
 			}
-			stDopasowanieDoElipsoidyMag3.sLiczbaPróbek++;	//dzięki temu nie wykona się wielokrotnie
 		}
 		dane->sNowyPomiar &= ~NP_KAL_MAG3;
 	}
@@ -140,10 +137,6 @@ uint8_t ZbierajProbkiMagElipsoida(float *fMag, stKalibracjaMag_t *stKal)
 	x = *(fMag+0) / stKal->fWspNorm;
 	y = *(fMag+1) / stKal->fWspNorm;
 	z = *(fMag+2) / stKal->fWspNorm;
-
-	/*float fWektorF[KAL_N] = {*(fMag+0) * *(fMag+0), *(fMag+1) * *(fMag+1), *(fMag+2) * *(fMag+2),	//x^2, y^2, z^2
-			2.0 * *(fMag+0) * *(fMag+1), 2.0 * *(fMag+0) * *(fMag+2), 2.0 * *(fMag+1) * *(fMag+2),	//2xy, 2xz, 2yz
-			2.0 * *(fMag+0), 2.0 * *(fMag+1), 2.0 * *(fMag+2)};										//2x, 2y, 2z */
 
 	float fWektorF[KAL_N] = {x*x, y*y, z*z, 2.0*x*y, 2.0*x*z, 2.0*y*z, 2.0*x, 2.0*y, 2.0*z};
 
@@ -334,7 +327,7 @@ uint8_t Rozwiaz3(float A[3][3], float b[3], float x[3])
         int pivot = k;
 
         for (uint8_t i=k+1; i<3; i++)
-            if (fabsf(m[i][k]) > fabs(m[pivot][k]))
+            if (fabsf(m[i][k]) > fabsf(m[pivot][k]))
                 pivot = i;
 
         if (fabsf(m[pivot][k]) < 1e-12)

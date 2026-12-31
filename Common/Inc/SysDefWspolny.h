@@ -9,6 +9,7 @@ typedef union 		//unia do konwersji między danymi 32, 16 i 8 bit
 } unia8_32_t;
 #endif
 
+#define TESTY		//włacz testowanie algorytmów, można wyłaczyć dla _nieświadowego_ końcowego użytkownika
 #define LICZBA_ODCINKOW_CZASU	20			//liczba odcinków czasu na jakie jest dzielony czas pełnego obiegu pętli głównej
 
 //flagi inicjalizacji sprzętu CM4
@@ -44,7 +45,7 @@ typedef union 		//unia do konwersji między danymi 32, 16 i 8 bit
 #define INIT_LIDAR_BENEWAKE		0x20000000	//lidar BenewakeTF02-PRO
 #define INIT_CROSSFIRE1			0x40000000
 
-#define TESTY		//włacz testowanie algorytmów, można wyłaczyć dla _nieświadowego_ końcowego użytkownika
+
 #define RAD2DEG				(180/M_PI)
 #define DEG2RAD				(M_PI/180)
 #define KELVIN				273.15f
@@ -371,7 +372,7 @@ typedef union 		//unia do konwersji między danymi 32, 16 i 8 bit
 //#define NORM_AMPL_MAG	1000		//znormalizowana długość wektora magnetometru
 #define LICZBA_MAGNETOMETROW	3
 
-#define LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY	1000		//trzeba zebrać tyle pomiarów aby dopasować obracany magnetometr do sfery
+#define LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY	2000		//trzeba zebrać tyle pomiarów aby dopasować obracany magnetometr do sfery
 #define WYSOKOSC10PIETER	28.0f	//wysokość w metrach 10 pięter
 
 

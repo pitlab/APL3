@@ -24,8 +24,9 @@ typedef struct
 
 typedef struct
 {
-	float fPrzesunięcie[3];
-	float fMacierzKor[3][3];
+	float fPrzesunięcie[3];		//przesuniecie zera dla wszystkich metod
+	float fSkalowanie[3];		//mnożnik składowych uzyskany metodą klasyczną
+	float fMacierzKor[3][3];	//macierz korekcyjna gdzie główna przekątna to mnożnik
 } stKorekcjaMag_t;
 
 uint8_t InicjujKalibracjeMagElipsoida(stWymianyCM4_t *dane);
