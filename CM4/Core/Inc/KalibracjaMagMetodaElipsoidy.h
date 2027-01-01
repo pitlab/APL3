@@ -35,8 +35,9 @@ uint8_t ZbierajDaneMagDoKalibracjiElipsoida(stWymianyCM4_t *dane);
 uint8_t DopasujDoElipsoidy(stKalibracjaMag_t *stKal, float fB0, stKorekcjaMag_t *stKor);
 uint8_t Rozwiaz9(float A[9][9], float b[9], float x[9]);
 uint8_t Rozwiaz3(float A[3][3], float b[3], float x[3]);
-uint8_t Cholesky3(float A[3][3], float L[3][3]);
-void KorygujMagnetometrMetodaDopasowaniaElipsoidy(const stKorekcjaMag_t *stKor,	float *fMagSur, float *fMagKal);
+uint8_t Choleski3(float A[3][3], float L[3][3]);
+uint8_t PierwiastekMacierzy3(float A[3][3], float S[3][3]);
+void KorygujMagnetometrMetodaDopasowaniaElipsoidy(const stKorekcjaMag_t *stKor,	float *fMagSur, float *fMagKor);
 
 
 #endif /* INC_KALIBRACJAMAGMETODAELIPSOIDY_H_ */

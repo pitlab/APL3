@@ -34,7 +34,7 @@ WspRownProstej3_t stWspKalTempZyro2;		//współczynniki równania prostych do es
 WspRownProstej1_t stWspKalTempCzujnRozn1;
 WspRownProstej1_t stWspKalTempCzujnRozn2;
 float fKatMagnetometru1, fKatMagnetometru2, fKatMagnetometru3;	//kąt odchylenia z magnetometru
-magn_t stMagn;
+stMagn_t stMagn;
 float fWzmocRegTermostatu = WZMOCNIENIE_REGULATORA_TERMOSTATU;
 static uint8_t cLicznikOkresuPWMTermostatu;
 static uint8_t cWypelnieniePWM;

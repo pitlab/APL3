@@ -89,18 +89,16 @@
 #define POL7_REKONFIG_WEJSCIA_RC	45	//wykonuje ponowną konfigurację wejść RC po zmianie konfiguracji we FRAM
 #define POL7_REKONFIG_WYJSCIA_RC	46	//wykonuje ponowną konfigurację wyjść RC po zmianie konfiguracji we FRAM
 #define POL7_URUCHOM_INDENT_SILN	47	//uruchamia identyfikację silników
-#define POL7_INICJUJ_KAL_MNK		48	//unicjuje zmienne do kalibracji metodą MNK
-#define POL7_KAL_MAGN_MNK			49	//uruchom kalibrację magnetometrów metodą najmniejszych kwadratów
-#define POL7_POBIERZ_KAL_MAGN12		50	//pobiera wartości kalibracji magnetometrów 1 i 2 i wysyła do CM7
+#define POL7_ZERUJ_KATY_ZYRO		48	//zeruje kąty całkowane z prędkosci katowych żyroskopów
+#define POL7_INICJUJ_ELIPSOIDA		49	//unicjuje zmienne do kalibracji magnetometru metodą dopasowania do elipsoidy
+#define POL7_KAL_MAGN_ELIPSOIDA		50	//uruchom kalibrację magnetometrów metodą dopasowania do elipsoidy
 #define POL7_KASUJ_KAL_MAGN1		51	//kasuj kalibrację magnetometru 1
 #define POL7_KASUJ_KAL_MAGN2		52	//kasuj kalibrację magnetometru 2
 #define POL7_KASUJ_KAL_MAGN3		53	//kasuj kalibrację magnetometru 3
-#define POL7_INICJUJ_ELIPSOIDA		54	//unicjuje zmienne do kalibracji magnetometru metodą dopasowania do elipsoidy
-#define POL7_KAL_MAGN_ELIPSOIDA		55	//uruchom kalibrację magnetometrów metodą dopasowania do elipsoidy
-#define POL7_POBIERZ_KAL_MAGN1		56	//pobiera kalibrację magnetometru 1 wykonaną metodą dopasowania do elipsoidy
-#define POL7_POBIERZ_KAL_MAGN2		57	//pobiera kalibrację magnetometru 2 wykonaną metodą dopasowania do elipsoidy
-#define POL7_POBIERZ_KAL_MAGN3		58	//pobiera kalibrację magnetometru 3 wykonaną metodą dopasowania do elipsoidy
-#define POL7_ZERUJ_KATY_ZYRO		59	//zeruje kąty całkowane z prędkosci katowych żyroskopów
+#define POL7_POBIERZ_KAL_MAGN1		54	//pobiera kalibrację magnetometru 1 wykonaną metodą dopasowania do elipsoidy
+#define POL7_POBIERZ_KAL_MAGN2		55	//pobiera kalibrację magnetometru 2 wykonaną metodą dopasowania do elipsoidy
+#define POL7_POBIERZ_KAL_MAGN3		56	//pobiera kalibrację magnetometru 3 wykonaną metodą dopasowania do elipsoidy
+
 
 #define POL7_CZYSC_BLEDY			99	//polecenie kasuje błąd zwrócony przez poprzednie polecenie
 

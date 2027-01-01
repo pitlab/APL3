@@ -13,15 +13,12 @@
 // Dla każdej próbki tworzymy wektor: fWektorF = [x^2, y^2, z^2, 2xy, 2xz, 2yz, 2x, 2y, 2z]
 // Następnie akumulujemy: N = suma(fWektorF^T * fWektorF)  oraz b = suma(fWektorF^T)
 // Finalnie rozwiązujemy: N * p = b
-
 //
 // (c) PitLab 2026
 // https://www.pitlab.pl
 //////////////////////////////////////////////////////////////////////////////
 #include <KalibracjaMagMetodaElipsoidy.h>
 #include <Fram.h>
-
-
 
 stKalibracjaMag_t stDopasowanieDoElipsoidyMag1, stDopasowanieDoElipsoidyMag2, stDopasowanieDoElipsoidyMag3;
 stKorekcjaMag_t stKorekcjaMag1, stKorekcjaMag2, stKorekcjaMag3;
@@ -160,6 +157,7 @@ uint8_t ZbierajProbkiMagElipsoida(float *fMag, stKalibracjaMag_t *stKal)
 //  fB0 - nominalna wartość pola magnetycznego
 //  *stKor - wskaźnik na strukturę finalnych danych korekcyjnych
 // Zwraca: kod błędu
+// Czas wykonania: ok 208us
 ////////////////////////////////////////////////////////////////////////////////
 uint8_t DopasujDoElipsoidy(stKalibracjaMag_t *stKal, float fB0, stKorekcjaMag_t *stKor)
 {
@@ -209,9 +207,10 @@ uint8_t DopasujDoElipsoidy(stKalibracjaMag_t *stKal, float fB0, stKorekcjaMag_t 
 		for (uint8_t j=0; j<3; j++)
 			A[i][j] = Q[i][j] / beta;
 
-	//Dekompozycja Choleskiego: A = L * L^T
+
 	float L[3][3];
-	cBłąd = Cholesky3(A, L);
+	//cBłąd = Choleski3(A, L);				//dekompozycja Choleskiego
+	cBłąd = PierwiastekMacierzy3(A, L);		//pierwiastek Jackobiego
 	if (cBłąd)
 		return cBłąd;
 
@@ -374,8 +373,9 @@ uint8_t Rozwiaz3(float A[3][3], float b[3], float x[3])
 //	A - macierz korekcyjna
 //	L - macierz wynikowa
 // Zwraca: kod błędu
+// Czas wykonania: ok 8us
 ////////////////////////////////////////////////////////////////////////////////
-uint8_t Cholesky3(float A[3][3], float L[3][3])
+uint8_t Choleski3(float A[3][3], float L[3][3])
 {
 	uint8_t cBłąd = BLAD_OK;
     memset(L, 0, 9 * sizeof(float));
@@ -406,27 +406,126 @@ uint8_t Cholesky3(float A[3][3], float L[3][3])
 }
 
 
+
+////////////////////////////////////////////////////////////////////////////////
+// Funkcja oblicza pierwiastek dla macierzy 3x3 metodą Jackobiego
+// Oblicza: S = V * sqrt(Lambda) * V^T
+// Parametry:
+//	A - macierz korekcyjna
+//	S - macierz wynikowa
+// Zwraca: kod błędu
+// Czas wykonania: ok 59us
+////////////////////////////////////////////////////////////////////////////////
+uint8_t PierwiastekMacierzy3(float A[3][3], float S[3][3])
+{
+    float D[3][3];
+    float V[3][3] = {0};
+
+    // Kopiuj macierz i inicjuj macierz własną
+    for (uint8_t i=0; i<3; i++)
+    {
+        for (uint8_t j=0; j<3; j++)
+            D[i][j] = 0.5f * (A[i][j] + A[j][i]);
+        V[i][i] = 1.0f;
+    }
+
+    // Iteracje Jacobiego
+    for (uint8_t iter=0; iter<30; iter++)
+    {
+        uint8_t p = 0, q = 1;
+
+        float max = fabsf(D[0][1]);
+        if (fabsf(D[0][2]) > max)
+        {
+            max = fabsf(D[0][2]);
+            p=0; q=2;
+        }
+        if (fabsf(D[1][2]) > max)
+        {
+            max = fabsf(D[1][2]);
+            p=1; q=2;
+        }
+
+        float skala = fmaxf(fmaxf(fabsf(D[0][0]), fabsf(D[1][1])), fabsf(D[2][2]));
+        if (max <= 1e-7f * fmaxf(skala, 1e-20f))
+            break;
+
+        float tau = (D[q][q] - D[p][p]) / (2.0f * D[p][q]);
+        float t = (tau >= 0.0f ? 1.0f : -1.0f) / (fabsf(tau) + sqrtf(1.0f + tau*tau));
+        float cs = 1.0f / sqrtf(1.0f + t*t);
+        float sn = t * cs;
+
+        float app = D[p][p];
+        float aqq = D[q][q];
+        float apq = D[p][q];
+
+        D[p][p] = app - t * apq;
+        D[q][q] = aqq + t * apq;
+        D[p][q] = D[q][p] = 0.0f;
+
+        for (uint8_t k=0; k<3; k++)
+        {
+            if (k == p || k == q)
+                continue;
+
+            float akp = D[k][p];
+            float akq = D[k][q];
+
+            D[k][p] = D[p][k] = cs*akp - sn*akq;
+            D[k][q] = D[q][k] = sn*akp + cs*akq;
+        }
+
+        // Aktualizacja wektorów własnych
+        for (uint8_t k=0; k<3; k++)
+        {
+            float vkp = V[k][p];
+            float vkq = V[k][q];
+
+            V[k][p] = cs*vkp - sn*vkq;
+            V[k][q] = sn*vkp + cs*vkq;
+        }
+    }
+
+    // Sprawdź dodatniość wartości własnych
+    for (uint8_t i=0; i<3; i++)
+    {
+        if (D[i][i] <= 0.0f)
+            return BLAD_ZLE_DANE;
+    }
+
+    // S = V * sqrt(Lambda) * V^T
+    for (uint8_t i=0; i<3; i++)
+    {
+        for (uint8_t j=0; j<3; j++)
+        {
+            float sum = 0.0f;
+
+            for (uint8_t k=0; k<3; k++)
+                sum += V[i][k] * sqrtf(D[k][k]) * V[j][k];
+            S[i][j] = sum;
+        }
+    }
+    return BLAD_OK;
+}
+
+
+
 ////////////////////////////////////////////////////////////////////////////////
 // Funkcja wykonuje korekcję surowyc danych pomiarowych odejmując przesuniecie zera i korygując wzmocnienia we wszystkich kierunkach
 // Parametry:
 //	*stKor - wskaźnik na strukturę współczynników korekcyjnych
 //  *fMagSur - wskaźnik na surowe dane pomiarowe
-//  *fMagKal - wskaźnik na dane po korekcji
+//  *fMagKor - wskaźnik na dane po korekcji
 // Zwraca: nic
 ////////////////////////////////////////////////////////////////////////////////
-void KorygujMagnetometrMetodaDopasowaniaElipsoidy(const stKorekcjaMag_t *stKor,	float *fMagSur, float *fMagKal)
+void KorygujMagnetometrMetodaDopasowaniaElipsoidy(const stKorekcjaMag_t *stKor,	float *fMagSur, float *fMagKor)
 {
     //uwzględnij przesuniecie względem zera
-	float fWektorMag[3] =
-    {
-        *(fMagSur+0) - stKor->fPrzesunięcie[0],
-        *(fMagSur+1) - stKor->fPrzesunięcie[1],
-        *(fMagSur+2) - stKor->fPrzesunięcie[2]
-    };
+	float fWektorMag[3] = {*(fMagSur+0) - stKor->fPrzesunięcie[0], *(fMagSur+1) - stKor->fPrzesunięcie[1], *(fMagSur+2) - stKor->fPrzesunięcie[2]};
 
-    *(fMagKal+0) = stKor->fMacierzKor[0][0] * fWektorMag[0] + stKor->fMacierzKor[0][1] * fWektorMag[1] + stKor->fMacierzKor[0][2] * fWektorMag[2];
-    *(fMagKal+1) = stKor->fMacierzKor[1][0] * fWektorMag[0] + stKor->fMacierzKor[1][1] * fWektorMag[1] + stKor->fMacierzKor[1][2] * fWektorMag[2];
-    *(fMagKal+2) = stKor->fMacierzKor[2][0] * fWektorMag[0] + stKor->fMacierzKor[2][1] * fWektorMag[1] + stKor->fMacierzKor[2][2] * fWektorMag[2];
+    *(fMagKor+0) = stKor->fMacierzKor[0][0] * fWektorMag[0] + stKor->fMacierzKor[0][1] * fWektorMag[1] + stKor->fMacierzKor[0][2] * fWektorMag[2];
+    *(fMagKor+1) = stKor->fMacierzKor[1][0] * fWektorMag[0] + stKor->fMacierzKor[1][1] * fWektorMag[1] + stKor->fMacierzKor[1][2] * fWektorMag[2];
+    *(fMagKor+2) = stKor->fMacierzKor[2][0] * fWektorMag[0] + stKor->fMacierzKor[2][1] * fWektorMag[1] + stKor->fMacierzKor[2][2] * fWektorMag[2];
 }
 
 

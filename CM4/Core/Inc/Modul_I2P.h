@@ -82,7 +82,7 @@ typedef struct
 {
 	float fMin[3];
 	float fMax[3];
-} magn_t;
+} stMagn_t;
 
 uint8_t InicjujModulI2P(void);
 uint8_t ObslugaModuluI2P(uint8_t gniazdo, uint8_t* pchStanIOwy);

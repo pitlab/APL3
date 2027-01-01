@@ -605,23 +605,16 @@ uint8_t WykonajPolecenieCM7(void)
 			}
 			break;
 
-		//case POL7_INICJUJ_KAL_MNK:	InicjujKalibracjeMagSfera(&uDaneCM4.dane);	break;
-		//case POL7_KAL_MAGN_MNK:		cBłąd = ZbierajDaneMagDoKalibracji(&uDaneCM4.dane); break; //uruchom kalibrację magnetometrów metodą najmniejszych kwadratów
-
-		case POL7_POBIERZ_KAL_MAGN12:
-#ifdef DEBUG
-			assert(ROZMIAR_ROZNE_FLOAT >= 12);	//sprawdź czy damy radę zmieścić dane obu magnetometrów w strukturze uRozne.f32
-#endif
-			for (uint16_t n=0; n<3; n++)
+		case POL7_ZERUJ_KATY_ZYRO:		//zeruje kąty całkowane z prędkosci katowych żyroskopów
+			for (uint8_t n=0; n<3; n++)
 			{
-				uDaneCM4.dane.uRozne.f32[n+0] = stKorekcjaMag1.fPrzesunięcie[n];
-				uDaneCM4.dane.uRozne.f32[n+3] = stKorekcjaMag1.fMacierzKor[n][n];
-				uDaneCM4.dane.uRozne.f32[n+6] = stKorekcjaMag2.fPrzesunięcie[n];
-				uDaneCM4.dane.uRozne.f32[n+9] = stKorekcjaMag2.fMacierzKor[n][n];
-				//uDaneCM4.dane.uRozne.f32[2*n+0] = stKorekcjaMag3.fPrzesunięcie[n];
-				//uDaneCM4.dane.uRozne.f32[2*n+1] = stKorekcjaMag3.fMacierzKor[n][n];
+				uDaneCM4.dane.fKątZyro1[n] = 0.0f;
+				uDaneCM4.dane.fKątZyro2[n] = 0.0f;
 			}
 			break;
+
+		case POL7_INICJUJ_ELIPSOIDA: InicjujKalibracjeMagElipsoida(&uDaneCM4.dane);	break;
+		case POL7_KAL_MAGN_ELIPSOIDA: ZbierajDaneMagDoKalibracjiElipsoida(&uDaneCM4.dane);	break;
 
 		case POL7_KASUJ_KAL_MAGN1:	//kasuj kalibrację magnetometru 1
 			for (uint8_t n=0; n<3; n++)
@@ -630,6 +623,11 @@ uint8_t WykonajPolecenieCM7(void)
 				stKorekcjaMag1.fSkalowanie[n] = 1.0f;
 				ZapiszFramFloat(FAH_MAGN1_SKLADNIK_X + 4*n, stKorekcjaMag1.fPrzesunięcie[n]);
 				ZapiszFramFloat(FAH_MAGN1_MNOZNIK_X + 4*n, stKorekcjaMag1.fSkalowanie[n]);
+				for (uint8_t m=0; m<3; m++)
+				{
+					stKorekcjaMag1.fMacierzKor[n][m] = 0.0f;
+					ZapiszFramFloat(FAH_MAG1_ELIPSOIDA + 4 * (3 * n + m), stKorekcjaMag1.fMacierzKor[n][m]);
+				}
 			}
 			break;
 
@@ -640,6 +638,11 @@ uint8_t WykonajPolecenieCM7(void)
 				stKorekcjaMag2.fSkalowanie[n] = 1.0f;
 				ZapiszFramFloat(FAH_MAGN2_SKLADNIK_X + 4*n, stKorekcjaMag2.fPrzesunięcie[n]);
 				ZapiszFramFloat(FAH_MAGN2_MNOZNIK_X + 4*n, stKorekcjaMag2.fSkalowanie[n]);
+				for (uint8_t m=0; m<3; m++)
+				{
+					stKorekcjaMag2.fMacierzKor[n][m] = 0.0f;
+					ZapiszFramFloat(FAH_MAG2_ELIPSOIDA + 4 * (3 * n + m), stKorekcjaMag2.fMacierzKor[n][m]);
+				}
 			}
 			break;
 
@@ -650,14 +653,11 @@ uint8_t WykonajPolecenieCM7(void)
 				stKorekcjaMag3.fSkalowanie[n] = 1.0f;
 				ZapiszFramFloat(FAH_MAGN3_SKLADNIK_X + 4*n, stKorekcjaMag3.fPrzesunięcie[n]);
 				ZapiszFramFloat(FAH_MAGN3_MNOZNIK_X + 4*n, stKorekcjaMag3.fSkalowanie[n]);
-			}
-			break;
-
-		case POL7_ZERUJ_KATY_ZYRO:		//zeruje kąty całkowane z prędkosci katowych żyroskopów
-			for (uint8_t n=0; n<3; n++)
-			{
-				uDaneCM4.dane.fKątZyro1[n] = 0.0f;
-				uDaneCM4.dane.fKątZyro2[n] = 0.0f;
+				for (uint8_t m=0; m<3; m++)
+				{
+					stKorekcjaMag3.fMacierzKor[n][m] = 0.0f;
+					ZapiszFramFloat(FAH_MAG3_ELIPSOIDA + 4 * (3 * n + m), stKorekcjaMag3.fMacierzKor[n][m]);
+				}
 			}
 			break;
 
@@ -666,11 +666,13 @@ uint8_t WykonajPolecenieCM7(void)
 			{
 				uDaneCM4.dane.uRozne.f32[n + 0] = stKorekcjaMag1.fPrzesunięcie[n];	//Przesuniecie zera
 				uDaneCM4.dane.uRozne.f32[n + 3] = stKorekcjaMag1.fMacierzKor[n][n];	//wzmocnienie - główna przekatna macierzy
-
 			}
-			uDaneCM4.dane.uRozne.f32[6] = stKorekcjaMag1.fMacierzKor[0][1];		//Soft Iron
+			uDaneCM4.dane.uRozne.f32[6] = stKorekcjaMag1.fMacierzKor[0][1];		//pozostałe elementy macierzy korekcji soft iron
 			uDaneCM4.dane.uRozne.f32[7] = stKorekcjaMag1.fMacierzKor[0][2];
-			uDaneCM4.dane.uRozne.f32[8] = stKorekcjaMag1.fMacierzKor[1][2];
+			uDaneCM4.dane.uRozne.f32[8] = stKorekcjaMag1.fMacierzKor[1][0];
+			uDaneCM4.dane.uRozne.f32[9] = stKorekcjaMag1.fMacierzKor[1][2];
+			uDaneCM4.dane.uRozne.f32[10] = stKorekcjaMag1.fMacierzKor[2][0];
+			uDaneCM4.dane.uRozne.f32[11] = stKorekcjaMag1.fMacierzKor[2][1];
 			break;
 
 		case POL7_POBIERZ_KAL_MAGN2:
@@ -678,11 +680,13 @@ uint8_t WykonajPolecenieCM7(void)
 			{
 				uDaneCM4.dane.uRozne.f32[n + 0] = stKorekcjaMag2.fPrzesunięcie[n];	//Przesuniecie zera
 				uDaneCM4.dane.uRozne.f32[n + 3] = stKorekcjaMag2.fMacierzKor[n][n];	//wzmocnienie - główna przekatna macierzy
-
 			}
-			uDaneCM4.dane.uRozne.f32[6] = stKorekcjaMag2.fMacierzKor[0][1];		//Soft Iron
+			uDaneCM4.dane.uRozne.f32[6] = stKorekcjaMag2.fMacierzKor[0][1];		//pozostałe elementy macierzy korekcji soft iron
 			uDaneCM4.dane.uRozne.f32[7] = stKorekcjaMag2.fMacierzKor[0][2];
-			uDaneCM4.dane.uRozne.f32[8] = stKorekcjaMag2.fMacierzKor[1][2];
+			uDaneCM4.dane.uRozne.f32[8] = stKorekcjaMag2.fMacierzKor[1][0];
+			uDaneCM4.dane.uRozne.f32[9] = stKorekcjaMag2.fMacierzKor[1][2];
+			uDaneCM4.dane.uRozne.f32[10] = stKorekcjaMag2.fMacierzKor[2][0];
+			uDaneCM4.dane.uRozne.f32[11] = stKorekcjaMag2.fMacierzKor[2][1];
 			break;
 
 		case POL7_POBIERZ_KAL_MAGN3:
@@ -690,15 +694,14 @@ uint8_t WykonajPolecenieCM7(void)
 			{
 				uDaneCM4.dane.uRozne.f32[n + 0] = stKorekcjaMag3.fPrzesunięcie[n];	//Przesuniecie zera
 				uDaneCM4.dane.uRozne.f32[n + 3] = stKorekcjaMag3.fMacierzKor[n][n];	//wzmocnienie - główna przekatna macierzy
-
 			}
-			uDaneCM4.dane.uRozne.f32[6] = stKorekcjaMag3.fMacierzKor[0][1];		//Soft Iron
+			uDaneCM4.dane.uRozne.f32[6] = stKorekcjaMag3.fMacierzKor[0][1];		//pozostałe elementy macierzy korekcji soft iron
 			uDaneCM4.dane.uRozne.f32[7] = stKorekcjaMag3.fMacierzKor[0][2];
-			uDaneCM4.dane.uRozne.f32[8] = stKorekcjaMag3.fMacierzKor[1][2];
+			uDaneCM4.dane.uRozne.f32[8] = stKorekcjaMag3.fMacierzKor[1][0];
+			uDaneCM4.dane.uRozne.f32[9] = stKorekcjaMag3.fMacierzKor[1][2];
+			uDaneCM4.dane.uRozne.f32[10] = stKorekcjaMag3.fMacierzKor[2][0];
+			uDaneCM4.dane.uRozne.f32[11] = stKorekcjaMag3.fMacierzKor[2][1];
 			break;
-
-		case POL7_INICJUJ_ELIPSOIDA: InicjujKalibracjeMagElipsoida(&uDaneCM4.dane);	break;
-		case POL7_KAL_MAGN_ELIPSOIDA: ZbierajDaneMagDoKalibracjiElipsoida(&uDaneCM4.dane);	break;
 
 		}	//switch
 	}

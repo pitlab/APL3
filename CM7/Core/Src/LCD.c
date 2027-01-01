@@ -315,14 +315,12 @@ menu_t stMenuTestowe[MENU_WIERSZE * MENU_KOLUMNY] = {
 	{"nic",			"nic",										TP_TEST3,			obr_narzedzia},
 	{"nic",			"nic",										TP_TEST4,			obr_narzedzia},
 	{"Zap. DRAM",	"nic",										TP_TEST5,			obr_narzedzia},
-	{"Kal.Mag.El", 	"Kalibracja mag1..3 dopasow. do elipsoidy",	TP_TEST6,			obr_kal_mag_n1},
+	{"nic",			"nic",										TP_TEST6,			obr_narzedzia},
 	{"Wyn.Kal.M1", 	"Wyniki kal mag1 met.dopas. do elipsoidy",	TP_TEST7,			obr_kal_mag_n1},
 	{"Wyn.Kal.M2", 	"Wyniki kal mag2 met.dopas. do elipsoidy",	TP_TEST8,			obr_kal_mag_n1},
-	{"Wyn.Kal.M3", 	"Wyniki kal mag3 met.dopas. do elipsoidy",	TP_TEST9,			obr_kal_mag_n1},
-	//{"nic",			"nic",										TP_TEST6,			obr_narzedzia},
 	//{"nic",			"nic",										TP_TEST7,			obr_narzedzia},
 	//{"nic",			"nic",										TP_TEST8,			obr_narzedzia},
-	//{"nic",			"nic",										TP_TEST9,			obr_narzedzia},
+	{"nic",			"nic",										TP_TEST9,			obr_narzedzia},
 	{"Powrot",		"Wraca do menu glownego",					TP_WROC_DO_MENU,	obr_powrot1}};
 
 menu_t stMenuIMU[MENU_WIERSZE * MENU_KOLUMNY] = {
@@ -343,12 +341,12 @@ menu_t stMenuMagnetometr[MENU_WIERSZE * MENU_KOLUMNY] = {
 	{"Kal Magn1", 	"Kalibracja magnetometru 1",				TP_MAG_KAL1,		obr_kal_mag_n1},
 	{"Kal Magn2", 	"Kalibracja magnetometru 2",				TP_MAG_KAL2,		obr_kal_mag_n1},
 	{"Kal Magn3", 	"Kalibracja magnetometru 3",				TP_MAG_KAL3,		obr_kal_mag_n1},
-	{"Kal.m MNK",	"Kalibr. magn. Metoda Najmn. Kwadratow",	TP_MAG_MNK,			obr_okregi},
+	{"Kal.Elips",	"Kal.magn.met.najmn.kwadr.dop.elipsoidy",	TP_MAG_MNK,			obr_okregi},
 	{"Stan kalib",	"Podglad i kasowanie kalibracji mag.",		TP_MAG_KASUJ,		obr_recycling},
 	{"Spr Magn1",	"Sprawdz kalibracje magnetometru 1",		TP_SPR_MAG1,		obr_kal_mag_n1},
 	{"Spr Magn2",	"Sprawdz kalibracje magnetometru 2",		TP_SPR_MAG2,		obr_kal_mag_n1},
 	{"Spr Magn3",	"Sprawdz kalibracje magnetometru 3",		TP_SPR_MAG3,		obr_kal_mag_n1},
-	{"Spr Mag 2D",	"Sprawdz płaski obrotu dla 3 magnetom.",	TP_SPR_PLASKI,		obr_okregi},
+	{"Spr Mag 2D",	"Sprawdz płaski obrotu dla 3 magn.",		TP_SPR_PLASKI,		obr_okregi},
 	{"Powrot",		"Wraca do menu glownego",					TP_WROC_DO_MENU,	obr_powrot1}};
 
 
@@ -495,8 +493,7 @@ uint8_t RysujEkran(void)
 		cNowyTrybPracy = TP_WROC_DO_TESTY;
 		break;
 
-		//tymczasowo kalibracja magnetometrów metodą dopasowania do elipsoidy
-	case TP_TEST6:	cBłąd = PokażPostępKalibracjiMagMetodąDopasowaniaDoElipsoidy();
+	case TP_TEST6:
 		if(cBłąd == BLAD_GOTOWE)
 		{
 			cTrybPracy = cWrocDoTrybu;
@@ -520,7 +517,7 @@ uint8_t RysujEkran(void)
 		}
 		break;
 
-	case TP_TEST9:	cBłąd = PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(2);	//wyniki kalibracji dla magnetometru 3
+	case TP_TEST9:
 		if(stStatusDotyku.cFlagi & DOTYK_DOTKNIETO)
 		{
 			cTrybPracy = cWrocDoTrybu;
@@ -1642,8 +1639,8 @@ uint8_t RysujEkran(void)
 		}
 		break;
 
-	case TP_MAG_MNK:	PokazKalibracjęMagMNKDopasowaniaDoSfery();
-		if(stStatusDotyku.cFlagi & DOTYK_DOTKNIETO)
+	case TP_MAG_MNK:	PokażPostępKalibracjiMagMetodąDopasowaniaDoElipsoidy();
+		if(cBłąd == BLAD_GOTOWE)
 		{
 			cTrybPracy = cWrocDoTrybu;
 			cNowyTrybPracy = TP_WROC_DO_MAG;
@@ -4965,117 +4962,19 @@ void PokazCzasOdcinkowPGAP(uint16_t *sCzasy)
 
 
 ////////////////////////////////////////////////////////////////////////////////
-// Wyświetla stan procesu kalibracji magnetometrów 1 i 2 metodą najmniejszych kwadratów dopasowania do sfery
-// Parametry: brak
-// Zwraca: nic
-////////////////////////////////////////////////////////////////////////////////
-void PokazKalibracjęMagMNKDopasowaniaDoSfery(void)
-{
-	if (cRysujRaz)
-	{
-		BelkaTytulu("Kal.mag.MNK dopasow.sfery");
-		setColor(SZARY80);
-		for (uint8_t n=0; n<3; n++)
-		{
-			sprintf(cNapis, "Post%cp kalibracji mag %d:", ę, n + 1);
-			RysujNapis(cNapis, 0, 30 + n * 20);
-		}
-
-		for (uint8_t n=0; n<3; n++)
-		{
-			sprintf(cNapis, "Przesuni%ccie zera %c:", ę, 'X'+n);
-			RysujNapis(cNapis, 1, 110 + n * 20);
-		}
-		sprintf(cNapis, "Nat%c%cenie pola magn: ", ę, ż);
-		RysujNapis(cNapis, 1, 170);
-
-		//nie pozwól procesowi przejść dalej, dopóki nie dostanie potwierdzenia wykonania inicjalizacji
-		uDaneCM7.dane.cWykonajPolecenie = POL7_INICJUJ_KAL_MNK;
-		uDaneCM7.dane.sAdres++;	//zmiana adresu powoduje ponowne uruchomienie polecenie po stronie CM4
-		if (uDaneCM4.dane.cPotwierdzenieWykonania == POL7_INICJUJ_KAL_MNK)
-		{
-			cRysujRaz = 0;
-			uDaneCM7.dane.cWykonajPolecenie = POL7_KAL_MAGN_MNK;	//wykonaj pierwszy cykl
-		}
-		else
-			return;
-	}
-
-	//wysyłaj odnawiane polecenie kalibracji tylko do czasu zebrania zdefiniowanej liczby danych
-	if (((uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1] > 0) && (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)) ||
-		((uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2] > 0) && (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)) ||
-		((uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3] > 0) && (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3] < LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)))
-	{
-		uDaneCM7.dane.cWykonajPolecenie = POL7_KAL_MAGN_MNK;
-		uDaneCM7.dane.sAdres++;	//zmiana adresu powoduje ponowne uruchomienie polecenie po stronie CM4
-	}
-
-	if (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1] <= LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
-	{
-		setColor(ZOLTY);
-		sprintf(cNapis, "%d/%d ", uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1], LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY);
-		RysujNapis(cNapis, 26*FONT_SL, 30);
-		if (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI1] == LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
-		{
-			setColor(ZIELONY);
-			for (uint8_t n=0; n<3; n++)
-			{
-				sprintf(cNapis, "%.4f ", uDaneCM4.dane.uRozne.f32[n]);
-				RysujNapis(cNapis, 190, 110 + n * 20);
-			}
-			sprintf(cNapis, "%.3f ", uDaneCM4.dane.uRozne.f32[3]);
-			RysujNapis(cNapis, 190, 170);
-		}
-	}
-
-	if  (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2] <= LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
-	{
-		setColor(ZOLTY);
-		sprintf(cNapis, "%d/%d ", uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2], LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY);
-		RysujNapis(cNapis, 26*FONT_SL, 50);
-		if (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI2] == LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
-		{
-			setColor(ZIELONY);
-			for (uint8_t n=0; n<3; n++)
-			{
-				sprintf(cNapis, "%.4f ", uDaneCM4.dane.uRozne.f32[n+4]);
-				RysujNapis(cNapis, 280, 110 + n * 20);
-			}
-			sprintf(cNapis, "%.3f ", uDaneCM4.dane.uRozne.f32[7]);
-			RysujNapis(cNapis, 280, 170);
-		}
-	}
-
-	if  (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3] <= LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
-	{
-		setColor(ZOLTY);
-		sprintf(cNapis, "%d/%d ", uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3], LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY);
-		RysujNapis(cNapis, 26*FONT_SL, 70);
-		if (uDaneCM4.dane.uRozne.U16[POSTEP_U16_KALIBRACJI3] == LICZBA_POMIAROW_MAG_DOPASOWANIA_DO_SFERY)
-		{
-			setColor(ZIELONY);
-			for (uint8_t n=0; n<3; n++)
-			{
-				sprintf(cNapis, "%.4f ", uDaneCM4.dane.uRozne.f32[n+8]);
-				RysujNapis(cNapis, 370, 110 + n * 20);
-			}
-			sprintf(cNapis, "%.3f ", uDaneCM4.dane.uRozne.f32[11]);
-			RysujNapis(cNapis, 370, 170);
-		}
-	}
-}
-
-
-
-////////////////////////////////////////////////////////////////////////////////
-// Wyświetla wartości kalibracji magnetometrów i umożliwia ich skasowanie
-// Dane przychodzą z dwu magnetometrów w strukturze uRozne. Jeżeli potrzeba wyświetlić więcej magnetometrów, trzeba zdefiniować wiecej poleceń.
+// Wyświetla wartości kalibracji magnetometrów i umożliwia ich selektywne kasowanie
+// Dane kalibracyjne magnetometrów przychodzą w strukturze uRozne.
+// Ponieważ dane zajmują całą strukturę, więc trzeba sekwencyjnie wywoływać kolejne polecenia odczytu
+// Następne polecenie jest wysyłane po potwierdzeniu wykonania poprzedniego.
+// Analogicznie komunikat akustyczny kasowania jest generowany dopiero po potwierdzeniu wykonania polecenia
 // Parametry: brak
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
 uint8_t PodgladKalibracjiMagnetometrów(void)
 {
 	uint8_t cBłąd = BLAD_OK;
+	char cTablicaIndeksówMacierzy[6][2] = {{'1', '2'}, {'1','3'}, {'2','1'}, {'2','3'}, {'3','1'}, {'3','2'}};
+	uint16_t sWspXKolumny;
 
 	if (cRysujRaz)
 	{
@@ -5084,71 +4983,79 @@ uint8_t PodgladKalibracjiMagnetometrów(void)
 		BelkaTytulu(cNapis);
 
 		setColor(ZIELONY);
-		for (uint8_t n=0; n<2; n++)
+		for (uint8_t n=0; n<3; n++)
 		{
-			sprintf(cNapis, "Magnetometr %d", n + 1);
-			RysujNapis(cNapis, (19 + 20 * n) * FONT_SL, 30);
+			sprintf(cNapis, "Magn. %d", n + 1);
+			RysujNapis(cNapis, (22 + n * 13) * FONT_SL, 22);
 		}
 		setColor(SZARY80);
 		for (uint8_t n=0; n<3; n++)
 		{
-			sprintf(cNapis, "Przesuni%ccie %c: ", ę, 'X' + n);
-			RysujNapis(cNapis, 0, 50 + n * 20);
-			sprintf(cNapis, "Korekta wzm. %c: ", 'X' + n);	//koniec napisu 15 znaków * 8 = 120 pix
-			RysujNapis(cNapis, 0, 110 + n * 20);
+			sprintf(cNapis, "Przesuni%ccie zera %c: ", ę, 'X' + n);
+			RysujNapis(cNapis, 0, 40 + n * 20);
+			sprintf(cNapis, "Korekta wzmocnie. %c: ", 'X' + n);
+			RysujNapis(cNapis, 0, 100 + n * 20);
+		}
+
+		for (uint8_t n=0; n<6; n++)
+		{
+			sprintf(cNapis, "Macierz korekcji %c%c: ", cTablicaIndeksówMacierzy[n][0], cTablicaIndeksówMacierzy[n][1]);
+			RysujNapis(cNapis, 0, 160 + n * 20);
 		}
 
 		//rysuj przyciski
-		RysujProstokatWypelniony( 0*FONT_SL,  180,  16*FONT_SL,  100,  SZARY60);
-		RysujProstokatWypelniony(19*FONT_SL,  180,  17*FONT_SL,  100,  CZERWONY);
-		RysujProstokatWypelniony(39*FONT_SL,  180,  17*FONT_SL,  100,  CZERWONY);
+		RysujProstokatWypelniony( 0*FONT_SL,  280,  19*FONT_SL,  40,  SZARY60);
+		RysujProstokatWypelniony(21*FONT_SL,  280,  12*FONT_SL,  40,  CZERWONY);
+		RysujProstokatWypelniony(34*FONT_SL,  280,  12*FONT_SL,  40,  CZERWONY);
+		RysujProstokatWypelniony(47*FONT_SL,  280,  12*FONT_SL,  40,  CZERWONY);
 
 		setBackColor(SZARY60);
 		setColor(CZARNY);
 		UstawCzcionke(cBigFont);
 		sprintf(cNapis, "Wyjd%c", ź);
-		RysujNapis(cNapis, 3*FONT_SL, 210);
-		RysujNapis("bez kas", 1*FONT_SL, 230);
+		RysujNapis(cNapis, 4*FONT_SL, 290);
+
 		setBackColor(CZERWONY);
 		setColor(BIALY);
-		RysujNapis("Kasuj", 22*FONT_SL, 210);
-		RysujNapis("kalib 1", 21*FONT_SL, 230);
-		RysujNapis("Kasuj", 42*FONT_SL, 210);
-		RysujNapis("kalib 2", 41*FONT_SL, 230);
+		for (uint8_t n=0; n<3; n++)
+			RysujNapis("Kasuj", (22 + n * 13) * FONT_SL, 290);
+
 		UstawCzcionke(cMidFont);
 		setBackColor(CZARNY);
-		uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN12;
-		uDaneCM7.dane.sAdres++;
+		uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN1;
 	}
 
-	setColor(BIALY);
-	for (uint8_t n=0; n<3; n++)
+	//sekwencyjnie wysyłaj polecenia pobrania danych kolejnego magnetometru
+	switch(uDaneCM4.dane.cPotwierdzenieWykonania)
 	{
-		//kolumna 1
-		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n + 0]);		//fPrzesMagn1[n]
-		RysujNapis(cNapis, 21*FONT_SL, 50 + n * 20);
-		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n + 3]);		//fSkaloMagn1[n]
-		RysujNapis(cNapis, 21*FONT_SL, 110 + n * 20);
+	case POL7_POBIERZ_KAL_MAGN1: sWspXKolumny = 22*FONT_SL;	uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN2;	break;
+	case POL7_POBIERZ_KAL_MAGN2: sWspXKolumny = 35*FONT_SL;	uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN3;	break;
+	case POL7_POBIERZ_KAL_MAGN3: sWspXKolumny = 48*FONT_SL;	uDaneCM7.dane.cWykonajPolecenie = POL7_NIC;	break;
+	default: sWspXKolumny = 0;	break;
+	}
 
-		//kolumna2
-		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n + 6]);		//fPrzesMagn2[n]
-		RysujNapis(cNapis, 41*FONT_SL, 50 + n * 20);
-		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n + 9]);		//fSkaloMagn2[n]
-		RysujNapis(cNapis, 41*FONT_SL, 110 + n * 20);
+	if (sWspXKolumny)
+	{
+		setColor(BIALY);
+		for (uint8_t n=0; n<12; n++)	//wyświetl komplet danych kalibracyjnych magnetometru w ustawionej wcześniej kolumnie
+		{
+			sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n]);
+			RysujNapis(cNapis, sWspXKolumny, 40 + n * 20);
+		}
 	}
 
 	if(stStatusDotyku.cFlagi & DOTYK_DOTKNIETO)
 	{
 		//sprawdź współrzędne dotyku Y z lekkim zapasem
-		if ((stStatusDotyku.sY > 170) && (stStatusDotyku.sY < 270))		//wspólrzędne przycisku +10 z obu stron
+		if (stStatusDotyku.sY > 250) 		//wspólrzędne Y przyciskuów +30
 		{
-			if (stStatusDotyku.sX < 21*FONT_SL)			//czy naciśnięto przycisk Wyjdź
+			if (stStatusDotyku.sX < 22*FONT_SL)			//czy naciśnięto przycisk Wyjdź
 			{
 				DodajProbkeDoMalejKolejki(PGA_PRZYCISK, ROZM_MALEJ_KOLEJKI_KOMUNIK);		//odtwórz komunikat audio przycisku
 				cBłąd = BLAD_GOTOWE;
 			}
 			else
-			if (stStatusDotyku.sX < 39*FONT_SL)		//czy naciśnięto przycisk kasuj kalibrację 1
+			if (stStatusDotyku.sX < 35*FONT_SL)		//czy naciśnięto przycisk kasuj kalibrację 1
 			{
 				uDaneCM7.dane.cWykonajPolecenie = POL7_KASUJ_KAL_MAGN1;
 				if (uDaneCM4.dane.cPotwierdzenieWykonania == POL7_KASUJ_KAL_MAGN1)
@@ -5157,10 +5064,20 @@ uint8_t PodgladKalibracjiMagnetometrów(void)
 					uDaneCM7.dane.cWykonajPolecenie = POL7_NIC;
 				}
 			}
-			else	//naciśnięto przycisk kasuj kalibrację 2
+			else
+			if (stStatusDotyku.sX < 48*FONT_SL)		//czy naciśnięto przycisk kasuj kalibrację 2
 			{
 				uDaneCM7.dane.cWykonajPolecenie = POL7_KASUJ_KAL_MAGN2;
 				if (uDaneCM4.dane.cPotwierdzenieWykonania == POL7_KASUJ_KAL_MAGN2)
+				{
+					DodajProbkeDoMalejKolejki(PGA_PRZYCISK, ROZM_MALEJ_KOLEJKI_KOMUNIK);		//odtwórz komunikat audio przycisku
+					uDaneCM7.dane.cWykonajPolecenie = POL7_NIC;
+				}
+			}
+			else	//naciśnięto przycisk kasuj kalibrację 3
+			{
+				uDaneCM7.dane.cWykonajPolecenie = POL7_KASUJ_KAL_MAGN3;
+				if (uDaneCM4.dane.cPotwierdzenieWykonania == POL7_KASUJ_KAL_MAGN3)
 				{
 					DodajProbkeDoMalejKolejki(PGA_PRZYCISK, ROZM_MALEJ_KOLEJKI_KOMUNIK);		//odtwórz komunikat audio przycisku
 					uDaneCM7.dane.cWykonajPolecenie = POL7_NIC;
@@ -5241,12 +5158,14 @@ uint8_t PokażPostępKalibracjiMagMetodąDopasowaniaDoElipsoidy(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 // Wyświetla wynik kalibracji magnetometru metodą najmniejszych kwadratów dopasowania do elipsoidy
+// Dane przekazywane są przez strukturę uRozne.f32[0..12]
 // Parametry: cIndeksMag - indeks magnetometru 0..2 któego kalibracja jest prezentowana
 // Zwraca: kod błędu
 ////////////////////////////////////////////////////////////////////////////////
 uint8_t PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(uint8_t cIndeksMag)
 {
 	uint8_t cBłąd = BLAD_OK;
+	char cTablicaIndeksówMacierzy[6][2] = {{'1', '2'}, {'1','3'}, {'2','0'}, {'2','3'}, {'3','1'}, {'3','2'}};
 
 	if (cRysujRaz)
 	{
@@ -5260,7 +5179,11 @@ uint8_t PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(uint8_t cIndeksMag
 			RysujNapis(cNapis, 0, 30 + n * 20);
 			sprintf(cNapis, "Korekta wzmocnie. %c: ", 'X' + n);	//koniec napisu 15 znaków * 8 = 120 pix
 			RysujNapis(cNapis, 0, 90 + n * 20);
-			sprintf(cNapis, "Korekta Soft Iron: ");
+		}
+
+		for (uint8_t n=0; n<6; n++)
+		{
+			sprintf(cNapis, "Macierz korekcji %c%c: ", cTablicaIndeksówMacierzy[n][0], cTablicaIndeksówMacierzy[n][1]);
 			RysujNapis(cNapis, 0, 150 + n * 20);
 		}
 
@@ -5275,14 +5198,10 @@ uint8_t PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(uint8_t cIndeksMag
 	}
 
 	setColor(BIALY);
-	for (uint8_t n=0; n<3; n++)
+	for (uint8_t n=0; n<12; n++)
 	{
-		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n + 0]);		//Przesięcie
+		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n]);
 		RysujNapis(cNapis, 21*FONT_SL, 30 + n * 20);
-		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n + 3]);		//Skalowanie
-		RysujNapis(cNapis, 21*FONT_SL, 90 + n * 20);
-		sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n + 6]);		//SoftIron
-		RysujNapis(cNapis, 21*FONT_SL, 150 + n * 20);
 	}
 	return cBłąd;
 }
