@@ -20,6 +20,7 @@
 #include <string.h>
 #include "FlashKonfig.h"
 #include "semafory.h"
+#include "cmsis_os2.h"
 
 //deklaracje zmiennych
 extern SPI_HandleTypeDef hspi5;
@@ -171,7 +172,7 @@ uint8_t KalibrujDotyk(void)
 	switch(cEtapKalibr)
 	{
 	case 0:	//inicjalizacja zmiennych
-		WypelnijEkran(CZARNY);
+		RysujProstokatWypelniony(0, 0,  DISP_X_SIZE,  DISP_Y_SIZE,  CZARNY);
 		setColor(BIALY);
 		UstawCzcionke(cMidFont);
 		RysujNapis((char*)cNapisLcd[STR_DOTKNIJ_ABY_SKALIBROWAC], CENTER, 70);
@@ -205,7 +206,6 @@ uint8_t KalibrujDotyk(void)
 			sYd[cEtapKalibr-1] = stStatusDotyku.sAdc[1];
 			setColor(CZARNY);	//ustaw czarny kolor aby zamazać stary krzyżyk
 			stStatusDotyku.sAdc[2] = 0;
-			//
 		}
 	}
 	else	//ekran nie dotknięty
@@ -236,7 +236,7 @@ uint8_t KalibrujDotyk(void)
 				if (cBłąd == BLAD_OK)
 					stStatusDotyku.cFlagi |= DOTYK_ZAPISANO;
 				cEtapKalibr = 0;
-				WypelnijEkran(CZARNY);
+				RysujProstokatWypelniony(0, 0,  DISP_X_SIZE,  DISP_Y_SIZE,  CZARNY);
 				return BLAD_GOTOWE;	//kod wyjścia z procedury kalibracji
 			}
 			stStatusDotyku.cFlagi &= ~DOTYK_DOTKNIETO;
@@ -250,8 +250,8 @@ uint8_t KalibrujDotyk(void)
 		RysujLiniePionowa(sXe[cEtapKalibr-1], sYe[cEtapKalibr-1] - KRZYZ/2, KRZYZ);
 	}
 
+	cBłąd = CzytajDotyk();
 	sKolor = getColor();	//zapamiętaj kolor
-
 	setColor(ZOLTY);
 	sprintf(cNapis, "Dotyk ADC:");
 	RysujNapis(cNapis, 80, 140);
@@ -262,6 +262,7 @@ uint8_t KalibrujDotyk(void)
 	sprintf(cNapis, "Z = %d   ", stStatusDotyku.sAdc[2]);
 	RysujNapis(cNapis, 80, 200);
 	setColor(sKolor);	//przywróć kolor
+
 	return cBłąd;
 }
 
@@ -468,8 +469,8 @@ void TestObliczenKalibracji(void)
 uint8_t TestDotyku(void)
 {
 	extern uint8_t cRysujRaz;
+	uint8_t cBłąd;
 	uint16_t sKolor = getColor();	//zapamiętaj kolor
-	//static uint32_t nDetektorOdczytu;
 	static uint8_t cLicznikPalety;
 
 	if (cRysujRaz)
@@ -489,8 +490,6 @@ uint8_t TestDotyku(void)
 		RysujLiniePozioma(stStatusDotyku.sX - KRZYZ/2, stStatusDotyku.sY, KRZYZ);
 		RysujLiniePionowa(stStatusDotyku.sX, stStatusDotyku.sY - KRZYZ/2, KRZYZ);
 
-
-		//setColor(RED);
 		setColor(ZOLTY);
 		sprintf(cNapis, "Dotyk @ (%d, %d) = %d ", stStatusDotyku.sX, stStatusDotyku.sY, stStatusDotyku.sAdc[2]);
 		RysujNapis(cNapis, 80, 140);
@@ -499,26 +498,23 @@ uint8_t TestDotyku(void)
 		stStatusDotyku.cFlagi &= ~DOTYK_DOTKNIETO;
 		if (cLicznikDotkniec++ == 6)		//gdy licznik dotknięć doliczy do zadanej wartosci wtedy zakończ test
 		{
-			WypelnijEkran(CZARNY);
+			RysujProstokatWypelniony(0, 0,  DISP_X_SIZE,  DISP_Y_SIZE,  CZARNY);
 			cLicznikDotkniec = 0;
 			return BLAD_GOTOWE;
 		}
 	}
 
-	 //if (stStatusDotyku.nOstCzasPomiaru != nDetektorOdczytu)
-	 {
-		 //nDetektorOdczytu = stStatusDotyku.nOstCzasPomiaru;
-		 cLicznikPalety++;
-		 cLicznikPalety &= 1;
-		 switch (cLicznikPalety)
-		 {
-		 case 0: 	setColor(ZOLTY);	break;
-		 case 1:	setColor(ZIELONY);	break;
-		 }
-		 sprintf(cNapis, "Pomiar: %d, %d, %d   ", stStatusDotyku.sAdc[0], stStatusDotyku.sAdc[1], stStatusDotyku.sAdc[2]);
-		 RysujNapis(cNapis, 80, 160);
-	 }
-	return BLAD_OK;
+	cBłąd = CzytajDotyk();
+	cLicznikPalety++;
+	cLicznikPalety &= 1;
+	switch (cLicznikPalety)
+	{
+	case 0: setColor(ZOLTY);	break;
+	case 1:	setColor(ZIELONY);	break;
+	}
+	sprintf(cNapis, "Pomiar: %d, %d, %d   ", stStatusDotyku.sAdc[0], stStatusDotyku.sAdc[1], stStatusDotyku.sAdc[2]);
+	RysujNapis(cNapis, 80, 160);
+	return cBłąd;
 }
 
 

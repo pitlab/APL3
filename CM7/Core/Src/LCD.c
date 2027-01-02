@@ -316,10 +316,8 @@ menu_t stMenuTestowe[MENU_WIERSZE * MENU_KOLUMNY] = {
 	{"nic",			"nic",										TP_TEST4,			obr_narzedzia},
 	{"Zap. DRAM",	"nic",										TP_TEST5,			obr_narzedzia},
 	{"nic",			"nic",										TP_TEST6,			obr_narzedzia},
-	{"Wyn.Kal.M1", 	"Wyniki kal mag1 met.dopas. do elipsoidy",	TP_TEST7,			obr_kal_mag_n1},
-	{"Wyn.Kal.M2", 	"Wyniki kal mag2 met.dopas. do elipsoidy",	TP_TEST8,			obr_kal_mag_n1},
-	//{"nic",			"nic",										TP_TEST7,			obr_narzedzia},
-	//{"nic",			"nic",										TP_TEST8,			obr_narzedzia},
+	{"nic",			"nic",										TP_TEST7,			obr_narzedzia},
+	{"nic",			"nic",										TP_TEST8,			obr_narzedzia},
 	{"nic",			"nic",										TP_TEST9,			obr_narzedzia},
 	{"Powrot",		"Wraca do menu glownego",					TP_WROC_DO_MENU,	obr_powrot1}};
 
@@ -428,6 +426,7 @@ uint8_t RysujEkran(void)
 		cWrocDoTrybu = TP_MENU_GLOWNE;
 		break;
 
+
 	case TP_KAL_BARO:	//kalibracja ciśnienia według wzorca
 
 		if (KalibrujBaro(&cSekwencerKalibracji) == BLAD_GOTOWE)
@@ -437,10 +436,12 @@ uint8_t RysujEkran(void)
 		}
 		break;
 
+
 	case TP_POMIARY_DOTYKU:
 		if (TestDotyku() == BLAD_GOTOWE)
 			cNowyTrybPracy = TP_WROC_DO_MENU;
 		break;
+
 
 	case TP_KAL1:
 	case TP_KAL2:
@@ -458,6 +459,7 @@ uint8_t RysujEkran(void)
 		cWrocDoTrybu = TP_MENU_GLOWNE;
 		break;
 
+
 	case TP_TEST1:	//symulacja wyrzutni BSP. Generuje dane pomiarowe obu rolek
 		//założenia
 
@@ -468,6 +470,7 @@ uint8_t RysujEkran(void)
 		}
 		break;
 
+
 	case TP_TEST2:	//symulacja kątów orientacji
 		cBłąd = SymulacjaKątówOrientacji(&uDaneCM7.dane.stSym);
 		if(cBłąd == BLAD_GOTOWE)
@@ -477,6 +480,7 @@ uint8_t RysujEkran(void)
 		}
 		break;
 
+
 	case TP_TEST3:
 		if(stStatusDotyku.cFlagi & DOTYK_DOTKNIETO)
 		{
@@ -484,6 +488,7 @@ uint8_t RysujEkran(void)
 			cNowyTrybPracy = TP_WROC_DO_TESTY;
 		}
 		break;
+
 
 	case TP_TEST4:
 	case TP_TEST5:
@@ -493,6 +498,7 @@ uint8_t RysujEkran(void)
 		cNowyTrybPracy = TP_WROC_DO_TESTY;
 		break;
 
+
 	case TP_TEST6:
 		if(cBłąd == BLAD_GOTOWE)
 		{
@@ -500,6 +506,7 @@ uint8_t RysujEkran(void)
 			cNowyTrybPracy = TP_WROC_DO_TESTY;
 		}
 		break;
+
 
 	case TP_TEST7:	cBłąd = PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(0);	//wyniki kalibracji dla magnetometru 1
 		if(stStatusDotyku.cFlagi & DOTYK_DOTKNIETO)
@@ -509,12 +516,14 @@ uint8_t RysujEkran(void)
 		}
 		break;
 
+
 	case TP_TEST8:	cBłąd = PokażWynikKalibracjiMagMetodąDopasowaniaDoElipsoidy(1);	//wyniki kalibracji dla magnetometru 2
 		if(stStatusDotyku.cFlagi & DOTYK_DOTKNIETO)
 		{
 			cTrybPracy = cWrocDoTrybu;
 			cNowyTrybPracy = TP_WROC_DO_TESTY;
 		}
+
 		break;
 
 	case TP_TEST9:
@@ -526,11 +535,8 @@ uint8_t RysujEkran(void)
 		break;
 
 
-
-
 	//*** Audio ************************************************
 	case TP_MEDIA_AUDIO:
-		//Menu(strcat((char*)cNapisLcd[STR_MENU_MEDIA_AUDIO], (char*)cNapisLcd[STR_MENU]), stMenuAudio, &chNowyTrybPracy);
 		sprintf(cNapisPodreczny, "%s %s", cNapisLcd[STR_MENU], cNapisLcd[STR_AUDIO]);
 		cBłąd = Menu(cNapisPodreczny, stMenuAudio, &cNowyTrybPracy);
 		cWrocDoTrybu = TP_MENU_GLOWNE;
@@ -565,7 +571,8 @@ uint8_t RysujEkran(void)
 			if (sBuforPapuga[x] < sMin)
 				sMin = sBuforPapuga[x];
 		}
-		WypelnijEkran(CZARNY);
+		//WypelnijEkran(CZARNY);
+		RysujProstokatWypelniony(0, 0,  DISP_X_SIZE,  DISP_Y_SIZE,  CZARNY);
 
 		setColor(ZOLTY);
 		for (uint32_t n=0; n<ROZMIAR_BUFORA_PAPUGI; n++)
@@ -601,12 +608,12 @@ uint8_t RysujEkran(void)
 		cNowyTrybPracy = TP_WROC_DO_AUDIO;
 		break;
 
-
 	case TP_MM2:
 		InicjujOdtwarzanieDzwieku();
 		PrzepiszProbkeDoDRAM(PGA_NIECHAJ_NARODO);
 		cNowyTrybPracy = TP_WROC_DO_AUDIO;
 		break;
+
 
 	case TP_MM_KOM1:
 		InicjujOdtwarzanieDzwieku();
@@ -614,11 +621,13 @@ uint8_t RysujEkran(void)
 		cNowyTrybPracy = TP_WROC_DO_AUDIO;
 		break;
 
+
 	case TP_MM_KOM2:
 		InicjujOdtwarzanieDzwieku();
 		OdtworzProbkeAudioZeSpisu(PGA_ALLELUJA);
 		cNowyTrybPracy = TP_WROC_DO_AUDIO;
 		break;
+
 
 	case TP_TEST_TONU:
 		InicjujOdtwarzanieDzwieku();
@@ -671,6 +680,7 @@ uint8_t RysujEkran(void)
 		cWrocDoTrybu = TP_MENU_GLOWNE;
 		break;
 
+
 	/*case TP_ZDJECIE:	//wykonaj pojedyncze zdjęcie i zapisz je w pliku binarnym txt
 		extern uint16_t sLicznikLiniiKamery;
 		stKonfOSD.chOSDWlaczone = 0;	//nie właczaj OSD
@@ -707,6 +717,7 @@ uint8_t RysujEkran(void)
 		cNowyTrybPracy = TP_WROC_DO_KAMERA;
 		break;*/
 
+
 	case TP_KAMERA:	//ciagła praca kamery z pamięcią SRAM
 		stKonfOSD.chOSDWlaczone = 1;	//włacz OSD z histogramem
 		stKonfOSD.sSzerokosc = DISP_X_SIZE;
@@ -733,6 +744,7 @@ uint8_t RysujEkran(void)
 		cNowyTrybPracy = TP_WROC_DO_KAMERA;
 		stKonfOSD.chOSDWlaczone = 0;	//wyłącz OSD
 		break;
+
 
 	case TP_KAM_DRAM:	//ciagła praca kamery z pamięcią DRAM
 		stKonfOSD.chOSDWlaczone = 0;	//wyłacz OSD z histogramem
@@ -824,6 +836,7 @@ uint8_t RysujEkran(void)
 		while ((stStatusDotyku.cFlagi & DOTYK_DOTKNIETO) != DOTYK_DOTKNIETO);
 		cNowyTrybPracy = TP_WROC_DO_KAMERA;
 		break;
+
 
 	case TP_RTSP_YUV422:	//kamera generuje standarowy obraz na ekran, DMA2D nakłada OSD i zamienia na format RGB888, obraz jest kompresowany bez nagłówka JPEG
 		stKonfOSD.sSzerokosc = 480;
@@ -1639,7 +1652,7 @@ uint8_t RysujEkran(void)
 		}
 		break;
 
-	case TP_MAG_MNK:	PokażPostępKalibracjiMagMetodąDopasowaniaDoElipsoidy();
+	case TP_MAG_MNK: cBłąd = PokażPostępKalibracjiMagMetodąDopasowaniaDoElipsoidy();
 		if(cBłąd == BLAD_GOTOWE)
 		{
 			cTrybPracy = cWrocDoTrybu;
@@ -1696,7 +1709,6 @@ uint8_t RysujEkran(void)
 
 //*** Kalibracje ************************************************
 	case TP_KALIBRACJE:		//menu skupiające różne kalibracje
-		//Menu((char*)cNapisLcd[STR_MENU_KALIBRACJE], stMenuKalibracje, &cNowyTrybPracy);
 		sprintf(cNapisPodreczny, "%s %s", cNapisLcd[STR_MENU], cNapisLcd[STR_KALIBRACJE]);
 		cBłąd = Menu(cNapisPodreczny, stMenuKalibracje, &cNowyTrybPracy);
 		cWrocDoTrybu = TP_MENU_GLOWNE;
@@ -1707,7 +1719,7 @@ uint8_t RysujEkran(void)
 		cNowyTrybPracy = 0;			//nowy tryb jest ustawiany po starcie dla normalnej pracy ze skalibrowanym panelem. Jednak w przypadku potrzeby kalobracji,
 										//powoduje to wyczyszczenie opisu i pierwszego krzyżyka i nie wiadomo o co chodzi, więc kasuję chNowyTrybPracy
 		if (KalibrujDotyk() == BLAD_GOTOWE)
-			cTrybPracy = TP_POMIARY_DOTYKU;
+			cNowyTrybPracy = TP_WROC_DO_MENU;
 		break;
 
 
@@ -1971,7 +1983,8 @@ uint8_t Ekran_Powitalny(uint32_t nZainicjowano)
 
 	if (cRysujRaz)
 	{
-		cBłąd = WypelnijEkran(BIALY);
+		//cBłąd = WypelnijEkran(BIALY);
+		RysujProstokatWypelniony(0, 0,  DISP_X_SIZE,  DISP_Y_SIZE,  BIALY);
 		RysujBitmape((DISP_X_SIZE-165)/2, 5, 165, 80, plogo165x80);
 
 		setColor(SZARY20);
@@ -2119,7 +2132,8 @@ void WyswietlKomunikatBledu(uint8_t chKomunikatBledu, float fParametr1, float fP
 {
 	if (cRysujRaz)
 	{
-		WypelnijEkran(CZARNY);
+		//WypelnijEkran(CZARNY);
+		RysujProstokatWypelniony(0, 0,  DISP_X_SIZE,  DISP_Y_SIZE,  CZARNY);
 		cRysujRaz = 0;
 	}
 //		setBackColor(CZARNY);
@@ -4974,7 +4988,7 @@ uint8_t PodgladKalibracjiMagnetometrów(void)
 {
 	uint8_t cBłąd = BLAD_OK;
 	char cTablicaIndeksówMacierzy[6][2] = {{'1', '2'}, {'1','3'}, {'2','1'}, {'2','3'}, {'3','1'}, {'3','2'}};
-	uint16_t sWspXKolumny;
+	uint16_t sWspXKolumny = 0;
 
 	if (cRysujRaz)
 	{
@@ -4986,7 +5000,7 @@ uint8_t PodgladKalibracjiMagnetometrów(void)
 		for (uint8_t n=0; n<3; n++)
 		{
 			sprintf(cNapis, "Magn. %d", n + 1);
-			RysujNapis(cNapis, (22 + n * 13) * FONT_SL, 22);
+			RysujNapis(cNapis, (23 + n * 13) * FONT_SL, 22);
 		}
 		setColor(SZARY80);
 		for (uint8_t n=0; n<3; n++)
@@ -5023,25 +5037,39 @@ uint8_t PodgladKalibracjiMagnetometrów(void)
 		UstawCzcionke(cMidFont);
 		setBackColor(CZARNY);
 		uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN1;
+		osDelay(5);	//przełącz wątek i daj czas na wykonanie się polecenia
 	}
 
-	//sekwencyjnie wysyłaj polecenia pobrania danych kolejnego magnetometru
+	//ustaw odpowiednią kolumnę dla danych
 	switch(uDaneCM4.dane.cPotwierdzenieWykonania)
 	{
-	case POL7_POBIERZ_KAL_MAGN1: sWspXKolumny = 22*FONT_SL;	uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN2;	break;
-	case POL7_POBIERZ_KAL_MAGN2: sWspXKolumny = 35*FONT_SL;	uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN3;	break;
-	case POL7_POBIERZ_KAL_MAGN3: sWspXKolumny = 48*FONT_SL;	uDaneCM7.dane.cWykonajPolecenie = POL7_NIC;	break;
+	case POL7_KASUJ_KAL_MAGN1:	uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN1;	break;	//po skasowaniu ponownie pobierz dane
+	case POL7_KASUJ_KAL_MAGN2:	uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN2;	break;
+	case POL7_KASUJ_KAL_MAGN3: 	uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN3;	break;
+	case POL7_POBIERZ_KAL_MAGN1: if (uDaneCM7.dane.cWykonajPolecenie == POL7_POBIERZ_KAL_MAGN1) sWspXKolumny = 22*FONT_SL;	break;
+	case POL7_POBIERZ_KAL_MAGN2: if (uDaneCM7.dane.cWykonajPolecenie == POL7_POBIERZ_KAL_MAGN2) sWspXKolumny = 35*FONT_SL;	break;
+	case POL7_POBIERZ_KAL_MAGN3: if (uDaneCM7.dane.cWykonajPolecenie == POL7_POBIERZ_KAL_MAGN3) sWspXKolumny = 48*FONT_SL;	break;
 	default: sWspXKolumny = 0;	break;
 	}
-
 	if (sWspXKolumny)
 	{
 		setColor(BIALY);
 		for (uint8_t n=0; n<12; n++)	//wyświetl komplet danych kalibracyjnych magnetometru w ustawionej wcześniej kolumnie
 		{
-			sprintf(cNapis, "%.4f", uDaneCM4.dane.uRozne.f32[n]);
+			sprintf(cNapis, "% .4f", uDaneCM4.dane.uRozne.f32[n]);	//spacja przed liczbą to miejsce na znak
 			RysujNapis(cNapis, sWspXKolumny, 40 + n * 20);
 		}
+		uDaneCM7.dane.cWykonajPolecenie = POL7_NIC;		//domyślne polecenie, może zostać nadpisane
+
+		//sekwencyjnie wysyłaj polecenia pobrania danych kolejnego magnetometru
+		switch(uDaneCM4.dane.cPotwierdzenieWykonania)
+		{
+		case POL7_POBIERZ_KAL_MAGN1: uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN2;	break;
+		case POL7_POBIERZ_KAL_MAGN2: uDaneCM7.dane.cWykonajPolecenie = POL7_POBIERZ_KAL_MAGN3;	break;
+		default: break;
+		}
+		sWspXKolumny = 0;
+		osDelay(5);	//przełącz wątek i daj czas na wykonanie się polecenia
 	}
 
 	if(stStatusDotyku.cFlagi & DOTYK_DOTKNIETO)
@@ -5049,45 +5077,20 @@ uint8_t PodgladKalibracjiMagnetometrów(void)
 		//sprawdź współrzędne dotyku Y z lekkim zapasem
 		if (stStatusDotyku.sY > 250) 		//wspólrzędne Y przyciskuów +30
 		{
-			if (stStatusDotyku.sX < 22*FONT_SL)			//czy naciśnięto przycisk Wyjdź
-			{
-				DodajProbkeDoMalejKolejki(PGA_PRZYCISK, ROZM_MALEJ_KOLEJKI_KOMUNIK);		//odtwórz komunikat audio przycisku
+			if (stStatusDotyku.sX < 21*FONT_SL)			//czy naciśnięto przycisk Wyjdź
 				cBłąd = BLAD_GOTOWE;
-			}
 			else
-			if (stStatusDotyku.sX < 35*FONT_SL)		//czy naciśnięto przycisk kasuj kalibrację 1
-			{
+			if (stStatusDotyku.sX < 34*FONT_SL)		//czy naciśnięto przycisk kasuj kalibrację 1
 				uDaneCM7.dane.cWykonajPolecenie = POL7_KASUJ_KAL_MAGN1;
-				if (uDaneCM4.dane.cPotwierdzenieWykonania == POL7_KASUJ_KAL_MAGN1)
-				{
-					DodajProbkeDoMalejKolejki(PGA_PRZYCISK, ROZM_MALEJ_KOLEJKI_KOMUNIK);		//odtwórz komunikat audio przycisku
-					uDaneCM7.dane.cWykonajPolecenie = POL7_NIC;
-				}
-			}
 			else
-			if (stStatusDotyku.sX < 48*FONT_SL)		//czy naciśnięto przycisk kasuj kalibrację 2
-			{
+			if (stStatusDotyku.sX < 47*FONT_SL)		//czy naciśnięto przycisk kasuj kalibrację 2
 				uDaneCM7.dane.cWykonajPolecenie = POL7_KASUJ_KAL_MAGN2;
-				if (uDaneCM4.dane.cPotwierdzenieWykonania == POL7_KASUJ_KAL_MAGN2)
-				{
-					DodajProbkeDoMalejKolejki(PGA_PRZYCISK, ROZM_MALEJ_KOLEJKI_KOMUNIK);		//odtwórz komunikat audio przycisku
-					uDaneCM7.dane.cWykonajPolecenie = POL7_NIC;
-				}
-			}
-			else	//naciśnięto przycisk kasuj kalibrację 3
-			{
+			else									//naciśnięto przycisk kasuj kalibrację 3
 				uDaneCM7.dane.cWykonajPolecenie = POL7_KASUJ_KAL_MAGN3;
-				if (uDaneCM4.dane.cPotwierdzenieWykonania == POL7_KASUJ_KAL_MAGN3)
-				{
-					DodajProbkeDoMalejKolejki(PGA_PRZYCISK, ROZM_MALEJ_KOLEJKI_KOMUNIK);		//odtwórz komunikat audio przycisku
-					uDaneCM7.dane.cWykonajPolecenie = POL7_NIC;
-				}
-			}
+			DodajProbkeDoMalejKolejki(PGA_PRZYCISK, ROZM_MALEJ_KOLEJKI_KOMUNIK);		//odtwórz komunikat audio przycisku
 		}
 		stStatusDotyku.cFlagi &= ~DOTYK_DOTKNIETO;	//wyczyść flagę dotknięcia
 	}
-
-
 	return cBłąd;
 }
 

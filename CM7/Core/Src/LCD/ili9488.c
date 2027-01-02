@@ -157,7 +157,7 @@ void OrientacjaEkranu(uint8_t orientacja)
 // Zwraca: nic
 // Czas czyszczenia ekranu: 378ms @25MHz
 ////////////////////////////////////////////////////////////////////////////////
-uint8_t WypelnijEkran(uint16_t sKolor565)
+/*uint8_t WypelnijEkran(uint16_t sKolor565)
 {
 	uint8_t chDane[BAJTOW_KOLORU * PIX_JEDNOCZESNIE];
 	uint8_t cBłąd = BLAD_OK;
@@ -212,7 +212,7 @@ uint8_t WypelnijEkran(uint16_t sKolor565)
 		HAL_HSEM_Release(HSEM_SPI5, HSEM_LCD);
 	}
 	return cBłąd;
-}
+}*/
 
 
 
@@ -312,7 +312,7 @@ uint16_t getBackColor(void)
 uint8_t RysujProstokatWypelniony(uint16_t sStartX, uint16_t sStartY, uint16_t sSzerokosc, uint16_t sWysokosc, uint16_t sKolor565)
 {
 	uint16_t i, j, k;
-	uint8_t n, dane[12];
+	uint8_t cDane[3*PIX_JEDNOCZESNIE];
 	uint8_t cLicznikProbOdblokowania = 10;
 	uint8_t cBłąd = BLAD_OK;
 
@@ -328,39 +328,39 @@ uint8_t RysujProstokatWypelniony(uint16_t sStartX, uint16_t sStartY, uint16_t sS
 	if (HAL_HSEM_Take(HSEM_SPI5, HSEM_LCD) == BLAD_OK)
 	{
 		LCD_write_command8(ILI9488_CASET);	//Column Address Set
-		dane[0] = sStartX >> 8;
-		dane[1] = sStartX;
-		dane[2] = (sStartX + sSzerokosc - 1) >> 8;
-		dane[3] = sStartX + sSzerokosc - 1;
-		LCD_WrData(dane, 4);
+		cDane[0] = sStartX >> 8;
+		cDane[1] = sStartX;
+		cDane[2] = (sStartX + sSzerokosc - 1) >> 8;
+		cDane[3] = sStartX + sSzerokosc - 1;
+		LCD_WrData(cDane, 4);
 
 		LCD_write_command8(ILI9488_PASET);	//Page Address Set
-		dane[0] = sStartY >> 8;
-		dane[1] = sStartY;
-		dane[2] = (sStartY + sWysokosc - 1) >> 8;
-		dane[3] =  sStartY + sWysokosc - 1;
-		LCD_WrData(dane, 4);
+		cDane[0] = sStartY >> 8;
+		cDane[1] = sStartY;
+		cDane[2] = (sStartY + sWysokosc - 1) >> 8;
+		cDane[3] =  sStartY + sWysokosc - 1;
+		LCD_WrData(cDane, 4);
 
 		setColor(sKolor565);
 		LCD_write_command8(ILI9488_RAMWR);	//Memory Write
-		for(n=0; n<4; n++)
+		for(uint8_t n=0; n<PIX_JEDNOCZESNIE; n++)
 		{
-			dane[3*n + 0] = cKolor666[0];
-			dane[3*n + 1] = cKolor666[1];
-			dane[3*n + 2] = cKolor666[2];
+			cDane[3*n + 0] = cKolor666[0];
+			cDane[3*n + 1] = cKolor666[1];
+			cDane[3*n + 2] = cKolor666[2];
 		}
 
 		for(i=0; i<sWysokosc; i++)
 		{
-			for(j=0; j<sSzerokosc/4; j++)
-				LCD_WrData(dane, 12);
+			for(j=0; j<sSzerokosc/PIX_JEDNOCZESNIE; j++)
+				LCD_WrData(cDane, 3*PIX_JEDNOCZESNIE);
 
 			//ponieważ wypełnianie odbywa się paczkami po 4 pixele, może zdarzyć się że nie dopełni wszystkich danych
-			k = sSzerokosc - j * 4;	//policz czy jest reszta
+			k = sSzerokosc - PIX_JEDNOCZESNIE * (sSzerokosc / PIX_JEDNOCZESNIE);	//policz czy jest reszta
 			if (k)
 			{
 				for(j=0; j<k; j++)
-					LCD_WrData(dane, 3);	//dopełnij reszte
+					LCD_WrData(cDane, 3);	//dopełnij reszte
 			}
 		}
 		HAL_HSEM_Release(HSEM_SPI5, HSEM_LCD);
